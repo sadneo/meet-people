@@ -65,7 +65,7 @@ Raster artwork stays crisp and keeps its original aspect ratio.
 ## Navigation and layout
 
 Garden, Events, Discover, Messages and Profile are the primary destinations, in
-that order. Discover is the center tab on mobile, matching the complete demo.
+that order. A fresh signed-in launch opens Discover. Resuming keeps the current screen. Discover defaults to Dating for eligible users, with Friends second; everyone else opens Friends. Discover is the center tab on mobile, matching the complete demo.
 Activity is a supporting destination; account settings live within Profile. Desktop uses the alternate
 frontend’s left navigation; at 800px and below it becomes bottom navigation.
 Compact screens reach Activity from Messages and Settings through the Profile gear, without
@@ -82,6 +82,11 @@ profile Save/Cancel stays above bottom navigation. Compact account dialogs use
 full-screen sheets; short tasks (filters, safety, confirmations, member lists,
 Find a group) use content-sized bottom sheets with a drag handle; desktop
 retains centered dialogs.
+
+Direct Friends and Dating chats show up to three event picks in a tray under the
+chat header. It tucks into a chip once both people are talking, disappears later
+and reopens from ••• → Event ideas. A pick opens the full event as a deeper
+screen; Send shares it as an event card. See `docs/event-picks.md`.
 
 Matches & Plans has Upcoming, Connections and Past tabs. Populate these only
 from supported services; unsupported plan history must not become sample history.
