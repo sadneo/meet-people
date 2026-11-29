@@ -19,6 +19,7 @@ import { createFriendsScoringTransport } from './matching/friends-recommendation
 import { createActiveFriendsWorker } from './matching/active-worker.js'
 import { createGoogleSearchLocations } from './google-search-locations.js'
 import { createEventPicksRouter, createEventPoolTransport } from './event-picks.js'
+import { createUsageRouter } from './usage.js'
 
 export const app = express()
 app.set('trust proxy', 1);
@@ -61,6 +62,7 @@ app.use('/api/events', (request, response, next) => {
 app.use('/api/auth', createAuthRouter(eventsClient, env.QA_AUTH_EMAIL_REQUESTS_PER_WINDOW))
 app.use('/api/account', createAccountRouter(eventsClient))
 app.use('/api/push', createPushRouter(eventsClient))
+app.use('/api/usage', createUsageRouter(eventsClient, (env.DASHBOARD_ADMIN_USER_IDS ?? '').split(',').map(id => id.trim().toLowerCase()).filter(Boolean)))
 
 const ownerTransport = env.SUPABASE_URL && env.SUPABASE_PUBLISHABLE_KEY
   ? createUserContextTransport({ url: env.SUPABASE_URL, publicKey: env.SUPABASE_PUBLISHABLE_KEY, verificationKey: env.SUPABASE_SERVICE_ROLE_KEY })

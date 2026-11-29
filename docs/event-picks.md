@@ -11,7 +11,7 @@ shared until someone taps **Send**.
 `GET /api/event-picks/:conversationId` verifies the bearer token like the other
 social routes, then calls the service-role-only
 `public.get_conversation_event_pool(actor, conversation)` from
-`20261125000000_conversation_event_picks.sql`. The function refuses anyone who is
+`20261128000000_conversation_event_picks.sql`. The function refuses anyone who is
 not a current participant of that direct conversation, or whose pair fails the
 existing messaging contact rule (blocks, revoked connections, inactive or
 anonymous accounts). It returns both people's interests and live events starting
