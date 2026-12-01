@@ -10,7 +10,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 //   POST /api/usage/profile-open   signed-in app, when a profile card is opened
 //   GET  /api/usage/summary        PUBLIC: aggregate totals only, nothing per-user
 //   GET  /api/usage/me             SIGNED-IN: the caller's own numbers only
-//   GET  /api/usage/admin/users    ADMIN (env list or usage_private.admins): per-user table (allowlisted account IDs)
+//   GET  /api/usage/admin/users    ADMIN: per-user table (allowlisted account IDs)
 //   GET  /api/usage/admin/photo/:id ADMIN: 96px thumbnail of an uploaded photo
 //
 // `client` must be the service-role client; every database function used here
@@ -114,20 +114,11 @@ export function createUsageRouter(client: SupabaseClient | null, adminIds: strin
     } catch { response.status(503).json({ error: 'Could not verify your session. Try again.' }) }
   }
 
-  // Admins come from DASHBOARD_ADMIN_USER_IDS or from the usage_private.admins table.
-  // Fail closed: if neither lists the account, or the table cannot be read, it is not an admin.
-  // The table is read on every request, so revoking access takes effect immediately.
   const adminOnly = async (request: Request, response: Response, next: NextFunction) => {
-    await signedIn(true)(request, response, async () => {
+    await signedIn(true)(request, response, () => {
       const id = String(response.locals.userId ?? '').toLowerCase()
-      let allowed = admins.has(id)
-      if (!allowed && client) {
-        try {
-          const { data, error } = await client.rpc('usage_is_admin', { actor_in: id })
-          allowed = !error && data === true
-        } catch { allowed = false }
-      }
-      if (!allowed) { response.status(403).json({ error: 'This account does not have dashboard access.' }); return }
+      // Fail closed: with no allowlist configured nobody is an admin.
+      if (!admins.size || !admins.has(id)) { response.status(403).json({ error: 'This account does not have dashboard access.' }); return }
       next()
     })
   }
