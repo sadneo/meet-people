@@ -9,6 +9,7 @@
     "dev:mobile": "node scripts/dev.mjs --android",
     "dev:check": "node scripts/dev.mjs --check",
     "dev:status": "node scripts/dev.mjs --status",
+    "dev:user:sandbox": "node --env-file-if-exists=.env.sandbox.local scripts/create-dev-user.mjs --sandbox",
     "build": "pnpm typecheck && pnpm build:web && pnpm build:mobile && pnpm build:api",
     "build:web": "vite build",
     "build:mobile": "vite build --config vite.mobile.config.ts",
