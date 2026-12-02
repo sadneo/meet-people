@@ -5,10 +5,11 @@ import { Link, useNavigate } from 'react-router'
 import { connections } from '../features/connections/client'
 import { useAction } from './hooks'
 import { useCachedLoad } from '../data/useCachedLoad'
-import { ActionButton, EmptyState, ErrorMessage, Icon, PersonPhoto, ResourceState } from './common'
+import { ActionButton, EmptyState, ErrorMessage, Icon, ResourceState } from './common'
 import { respondToConnectionRequest } from './request-actions'
 import { useCurrent } from './current'
 import { SafetyActions } from './Safety'
+import { PeerPhoto } from './PeerPhoto'
 import { SentRequests } from './SentRequests'
 import { PageSkeleton } from './loading/PageSkeleton'
 import { useMessagingRealtime } from '../features/messaging/useMessagingRealtime'
@@ -66,12 +67,11 @@ export function Requests() {
       {section.mode === 'earlier' && <p className="muted requests-group-empty">The original mode wasn’t recorded for these older requests.</p>}
       {section.people.map(person => <section className="request-entry" aria-label={`Request from ${person.display_name}`} key={person.id}>
       <div className="request-profile">
-        <PersonPhoto id={person.id} name={person.display_name} fallback={person.avatar_url} />
+        <PeerPhoto person={person}/>
         <div className="request-copy"><h2>{person.display_name}</h2><p>{person.mode === 'friends' ? 'Friends request' : person.mode === 'dating' ? 'Dating interest' : 'Request'}</p></div>
         <SafetyActions id={person.id} name={person.display_name} iconOnly />
       </div>
       <div className="request-actions">
-        {/* eslint-disable-next-line react-hooks/refs -- respond reads the mounted ref only after a click/network response, never during render. */}
         <ActionButton disabled={action.busy || uncertain || people.refreshing} onClick={() => void respond(person.id, true, person.mode)}>{person.mode === 'dating' ? 'Like back' : 'Accept'}</ActionButton>
         <ActionButton secondary disabled={action.busy || uncertain || people.refreshing} onClick={() => void respond(person.id, false)}>Decline</ActionButton>
       </div>

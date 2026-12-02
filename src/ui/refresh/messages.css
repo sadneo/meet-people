@@ -33,7 +33,7 @@
 :root .requests-page { background: var(--cream); padding-inline: 20px; }
 :root .requests-page .request-entry { margin: 10px 0; padding: 16px; border: 0; border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-card); }
 :root .requests-page .requests-group, :root .requests-page .requests-sent { border-color: var(--line); }
-:root .requests-page .request-profile > :is(.portrait, .initial-avatar) { width: 60px; height: 60px; }
+:root .requests-page .request-profile .peer-photo > :is(.portrait, .initial-avatar) { width: 60px; height: 60px; }
 :root .requests-page .request-profile { margin: 0; }
 :root .requests-page .request-copy :is(h2, h3) { margin: 0 0 2px; font-size: 17px; font-weight: 800; }
 :root .requests-page .request-copy p { margin: 0; }

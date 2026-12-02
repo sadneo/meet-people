@@ -40,3 +40,6 @@
   :root main .event-detail > .event-cover { width: auto; max-width: none; height: 280px; flex: none; margin: 0 -20px; border-radius: 0 0 28px 28px; object-fit: cover; }
   :root main .event-detail .event-detail-header > a.round { position: fixed; top: calc(14px + env(safe-area-inset-top) + var(--development-toolbar-height, 0px)); right: 16px; z-index: 35; background: #fffffff0; box-shadow: var(--shadow-float); }
 }
+
+.event-category-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.event-category-options .chip { min-height: 44px; }

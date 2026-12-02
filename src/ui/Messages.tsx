@@ -29,16 +29,15 @@ import type { LiveEvent } from '../../shared/events';
 import type { EventPickReason } from '../../shared/event-picks';
 import { EventMessageCard, EventPickDetail, EventPicksBar } from './EventPicks';
 import { sharedEvents, useEventPickSend, useEventPicks } from './useEventPicks';
-import { z } from 'zod';
-import { supabase } from '../supabase';
-import { useAction, useLoad } from "./hooks";
+import { unavailableParticipant } from "../features/messaging/participant";
+import { PeerPhoto, MemberPhoto } from './PeerPhoto';
+import { useAction } from "./hooks";
 import { haptic } from "./feedback";
 import { SwipeReveal } from "./SwipeReveal";
 import {
   ActionButton,
   Avatar,
   Icon,
-  PersonPhoto,
   Empty,
   ErrorMessage,
   ResourceState,
@@ -68,13 +67,19 @@ export function Messages() {
     [groupSetupBusy,setGroupSetupBusy] = useState(false),
     [page, setPage] = useState(1);
   const realtime = useMessagingRealtime(current.session.user.id);
+  const [term, setTerm] = useState('');
+  const searching = Boolean(query.trim());
+  useEffect(() => {
+    const timer = setTimeout(() => setTerm(query.trim()), 180);
+    return () => clearTimeout(timer);
+  }, [query]);
   const inbox = useCachedLoad(
-    useCallback(
-      (signal) =>
-        messagingRequest(`?page=${page}`, ConversationsSchema, { signal }),
-      [page],
-    ),
-    ["inbox", page], 5000,
+    useCallback(signal => {
+      const params = new URLSearchParams({page: String(page)});
+      if (term) params.set('q', term);
+      return messagingRequest(`?${params}`, ConversationsSchema, {signal});
+    }, [page, term]),
+    term ? ["inbox", page, term] : ["inbox", page], 5000,
   );
   const groups = useCachedLoad(useCallback(signal=>matchingClient(current.session.access_token).groups(signal),[current.session.access_token]),["groups"],5000)
   const activity = useCachedLoad(useCallback(signal => messagingRequest('/activity', MessagingActivitySchema, { signal }), []), ['activity'],2000);
@@ -82,7 +87,7 @@ export function Messages() {
   const changed=useCallback(()=>{reloadInbox();reloadGroups();reloadActivity()},[reloadInbox,reloadGroups,reloadActivity])
   useEffect(()=>{window.addEventListener('pebble:matching-changed',changed);return()=>window.removeEventListener('pebble:matching-changed',changed)},[changed])
   const rows = [
-    ...(groups.value?.groups ?? []).map(group => ({ id: group.id, group: true, title: group.name || group.members.filter(person => person.id !== current.session.user.id).map(person => person.display_name).join(', ') || 'Friends group',
+    ...(searching && page > 1 ? [] : groups.value?.groups ?? []).map(group => ({ id: group.id, group: true, title: group.name || group.members.filter(person => person.id !== current.session.user.id).map(person => person.display_name).join(', ') || 'Friends group',
       people: group.members.filter(person => person.id !== current.session.user.id).map(person => ({ id: person.id, display_name: person.display_name, avatar_url: null as string | null })),
       preview: group.latestMessage?.body ?? 'Say hello', date: group.latestMessage?.created_at, unread: group.unreadCount, label: 'Friends',
     })),
@@ -94,7 +99,7 @@ export function Messages() {
       };
     }),
   ].sort((a, b) => (Date.parse(b.date ?? '') || 0) - (Date.parse(a.date ?? '') || 0) || a.id.localeCompare(b.id));
-  const filtered = rows.filter(row => `${row.title} ${row.preview}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+  const filtered = rows.filter(row => !row.group && term && term === query.trim() || `${row.title} ${row.preview}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
   const draftKey = `${current.session.user.id}:${selectedGroup ? 'group' : 'direct'}:${selected}`;
   return (
     <section className={`messaging-page ${selected ? "chat-selected" : ""}`}>
@@ -111,7 +116,7 @@ export function Messages() {
         <aside className="live-inbox">
           <div className="inbox-search">
             <label className="sr-only" htmlFor="chat-search">Search conversations</label>
-            <input id="chat-search" type="search" placeholder="Search" value={query} onChange={event => setQuery(event.target.value)} />
+            <input id="chat-search" type="search" placeholder="Search" value={query} maxLength={120} onChange={event => {setPage(1); setQuery(event.target.value)}} />
           </div>
           <Link className="requests-link requests-row" to="/messages/requests"><span className="requests-row-icon" aria-hidden="true"><Icon name="AddFriend"/></span><span className="requests-row-copy"><b>Message requests</b><small>{activity.value && activity.value.incomingRequests > 0 ? `${activity.value.incomingRequests} waiting for you` : 'People who want to connect'}</small></span>{activity.value && activity.value.incomingRequests > 0 && <span className="request-count" aria-label={`${activity.value.incomingRequests} requests`}>{activity.value.incomingRequests}</span>}<span className="requests-row-chevron" aria-hidden="true">›</span></Link>
           <ResourceState
@@ -121,7 +126,7 @@ export function Messages() {
             skeleton={<PageSkeleton view="inbox" label="Loading conversations"/>}
           />
           <ResourceState loading={groups.loading && !inbox.loading && !rows.length} error={groups.error} reload={groups.reload} skeleton={<PageSkeleton view="inbox" label="Loading groups"/>}/>
-          {inbox.value && groups.value && !inbox.value.conversations.length && !groups.value.groups.length && (
+          {!searching && inbox.value && groups.value && !inbox.value.conversations.length && !groups.value.groups.length && (
             <Empty title="Your next conversation starts with a hello.">
               <Link to="/matchmaking">Find people</Link>
             </Empty>
@@ -148,9 +153,8 @@ export function Messages() {
               </SwipeReveal>
             );
           })}
-          {query.trim() && rows.length > 0 && !filtered.length && <p className="contact-empty">No conversations match “{query.trim()}”.</p>}
-          {query.trim() && inbox.value?.hasMore && <p className="contact-empty">Search is limited to this page of conversations.</p>}
-          {inbox.value && (page > 1 || inbox.value.hasMore) && (
+          {searching && term === query.trim() && inbox.value && groups.value && !filtered.length && <p className="contact-empty">No conversations match “{query.trim()}”.</p>}
+          {inbox.value && term === query.trim() && (page > 1 || inbox.value.hasMore) && (
             <div className="row pagination">
               <ActionButton
                 secondary
@@ -182,38 +186,7 @@ export function Messages() {
   );
 }
 // The server names people it can no longer show "Account <id>"; never show that id as a name.
-const unavailable = (person: { display_name: string }) => /^(Account [0-9a-f-]{36}|Unavailable account)$/i.test(person.display_name)
-const named = <T extends { display_name: string }>(person: T): T => unavailable(person) ? { ...person, display_name: 'Unavailable account' } : person
-function MemberPhoto({ person }: { person: { id: string; display_name: string; avatar_url?: string | null } }) {
-  return unavailable(person) ? <Avatar name={person.display_name} /> : <PersonPhoto id={person.id} name={person.display_name} fallback={person.avatar_url} />
-}
-type Peer = { id: string; display_name: string; avatar_url?: string | null }
-const sharedProfile = z.object({ bio: z.string().nullable(), interests: z.array(z.string()) })
-function PeerPhoto({ person }: { person: Peer }) {
-  const [open, setOpen] = useState(false)
-  if (unavailable(person)) return <MemberPhoto person={person}/>
-  return <>
-    <button type="button" className="peer-photo" aria-label={`View ${person.display_name}’s profile`} onClick={() => setOpen(true)}><MemberPhoto person={person}/></button>
-    {open && <PeerProfile person={person} close={() => setOpen(false)}/>}
-  </>
-}
-function PeerProfile({ person, close }: { person: Peer; close: () => void }) {
-  const profile = useLoad(useCallback(async signal => {
-    if (!supabase) throw new Error('Profile unavailable.')
-    const {data, error} = await supabase.rpc('messaging_peer_profile', { peer_in: person.id }).abortSignal(signal)
-    if (error) throw new Error('This profile is unavailable.')
-    return sharedProfile.parse(data)
-  }, [person.id]))
-  return <Modal variant="sheet" title={person.display_name} close={close}>
-    <ResourceState loading={profile.loading} error={profile.error} reload={profile.reload}/>
-    {profile.value && <section className="message-peer-profile">
-      <PersonPhoto id={person.id} name={person.display_name} fallback={person.avatar_url} large/>
-      {profile.value.bio && <p>{profile.value.bio}</p>}
-      {!!profile.value.interests.length && <><h3>Interests</h3><div className="interest-chips">{profile.value.interests.map(label => <span className="chip" key={label}>{label}</span>)}</div></>}
-    </section>}
-  </Modal>
-}
-
+const named = <T extends { display_name: string }>(person: T): T => unavailableParticipant(person) ? { ...person, display_name: 'Unavailable account' } : person
 function Chat({ id, changed, isGroup=false, connectionLabel='', draftKey, typing }: { id: string; changed: () => void; isGroup?: boolean; connectionLabel?: string; draftKey: string; typing: TypingEvent[] }) {
   const [group,setGroup]=useState<ActiveGroup|null>(null)
   const [removeOpen, setRemoveOpen] = useState(false);

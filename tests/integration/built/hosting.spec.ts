@@ -7,7 +7,7 @@ test('production shell supports deep-link refresh and same-origin API access', a
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto('/')
   await expect(page.getByRole('heading', { name: /Meet new friends/ })).toBeAttached()
-  await expect(page.getByRole('link', { name: 'Open Google Play for Android' })).toHaveAttribute('href', 'https://play.google.com/store/apps')
+  await expect(page.getByRole('link', { name: 'Download Pebble APK for Android' })).toHaveAttribute('href', 'https://github.com/sadneo/meet-people/releases/download/v1.0.0-early-access.6/Pebble-production-1.0.0-early-access.6-6.apk')
   for (const route of ['/events', '/login', '/reset-password']) {
     await page.goto(route)
     await page.reload()

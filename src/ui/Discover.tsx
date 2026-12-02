@@ -310,11 +310,22 @@ export function Discover(){
   const [areaOnly, setAreaOnly] = useState(false)
   const [search,setSearch]=useSearchParams()
   const adult=canShowDating(current.account?.profile?.birthdate)
-  const mode=adult&&search.get('mode')!=='friends'?'Dating':'Friends', preferences=search.get('preferences')==='true'
+  const modeKey = 'pebble.discover.mode.' + current.session.user.id
+  const explicitMode = search.get('mode')
+  let preferredMode = explicitMode
+  try { preferredMode ??= localStorage.getItem(modeKey) } catch { /* storage may be unavailable */ }
+  useEffect(() => {
+    if (explicitMode === 'friends' || (adult && explicitMode === 'dating')) {
+      try { localStorage.setItem(modeKey, explicitMode) } catch { /* navigation still works */ }
+    }
+  }, [adult, explicitMode, modeKey])
+  const mode=adult&&preferredMode!=='friends'?'Dating':'Friends', preferences=search.get('preferences')==='true'
   const [visitedBoth, setVisitedBoth] = useState(false)
   const firstMode = useRef(mode)
   useEffect(() => { if (mode !== firstMode.current) setVisitedBoth(true) }, [mode])
-  function setMode(value:'Friends'|'Dating'){setSearch(before=>{const next=new URLSearchParams(before);next.set('mode',value.toLowerCase());return next},{replace:true})}
+  function setMode(value:'Friends'|'Dating'){
+    try { localStorage.setItem(modeKey, value.toLowerCase()) } catch { /* storage may be unavailable */ }
+    setSearch(before=>{const next=new URLSearchParams(before);next.set('mode',value.toLowerCase());return next},{replace:true})}
   function setPreferences(open:boolean, onlyArea = false){setAreaOnly(open && onlyArea);if(!open)cache.removeQueries({queryKey:['discovery-deck']});setSearch(before=>{const next=new URLSearchParams(before);if(open)next.set('preferences','true');else next.delete('preferences');return next},{replace:true})}
   const token = current.session.access_token, home = current.account?.profile?.location_city;
   const area = useLoad(useCallback(async signal => {

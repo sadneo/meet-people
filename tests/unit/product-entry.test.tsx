@@ -15,7 +15,7 @@ afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.unstubAllGlobals() })
 it.each(['/', '/login', '/messages', '/auth/callback'])('web %s stays public and links out to the mobile app without an auth form', async path => {
   render(<MemoryRouter initialEntries={[path]}><Web /><Location /></MemoryRouter>)
   expect(await screen.findByRole('heading', { name: /Meet new friends/ })).toBeTruthy()
-  expect(screen.getByRole('link', { name: 'Open Google Play for Android' }).getAttribute('href')).toBe('https://play.google.com/store/apps')
+  expect(screen.getByRole('link', { name: 'Download Pebble APK for Android' }).getAttribute('href')).toBe('https://github.com/sadneo/meet-people/releases/download/v1.0.0-early-access.6/Pebble-production-1.0.0-early-access.6-6.apk')
   expect(screen.queryByRole('link', { name: /Sign in/ })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull()
   expect(screen.getByLabelText('Current URL').textContent).toBe('/')

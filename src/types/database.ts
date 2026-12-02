@@ -1860,6 +1860,10 @@ export type Database = {
           username: string
         }[]
       }
+      search_social_inbox: {
+        Args: { page_in: number; query_in: string }
+        Returns: Json
+      }
       set_dating_enabled: { Args: { change_in: Json }; Returns: Json }
       set_profile_photo_caption: { Args: { caption_in: Json }; Returns: Json }
       shared_interest_labels: {

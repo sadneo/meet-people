@@ -147,3 +147,13 @@ test('switching profiles never fades the visible card to a blank frame', async (
   expect(minimumOpacity).toBe(1)
   await expect(page.getByRole('heading', { name: 'Jordan, 23' })).toBeVisible()
 })
+
+test('Discover remembers Friends on returning through the unqualified tab', async ({page}) => {
+  await wiringFixture(page)
+  await page.goto('/matchmaking?mode=dating')
+  await page.getByRole('button',{name:'Friends', exact:true}).click()
+  await page.goto('/matchmaking')
+  await expect(page.getByRole('button',{name:'Friends', exact:true})).toHaveAttribute('aria-pressed', 'true')
+  await page.goto('/matchmaking?mode=dating')
+  await expect(page.getByRole('button',{name:'Dating', exact:true})).toHaveAttribute('aria-pressed', 'true')
+})

@@ -11,7 +11,7 @@ import { ErrorMessage, Icon } from './common'
 import { useModalLayer } from './modal-layer'
 import { useCurrent } from './current'
 
-type Props = { mode: 'friends' | 'dating'; value: FriendsPreferences['searchArea']; radiusMiles: number; disabled?: boolean; openInitially?: boolean; onClose?: () => void; save: (area: FriendsPreferences['searchArea']) => Promise<boolean> }
+type Props = { confirmLabel?: string; mode: 'friends' | 'dating'; value: FriendsPreferences['searchArea']; radiusMiles: number; disabled?: boolean; openInitially?: boolean; onClose?: () => void; save: (area: FriendsPreferences['searchArea']) => Promise<boolean> }
 export function LocationPicker(props: Props) {
   const current = useCurrent(), layer = useModalLayer(), trigger = useRef<HTMLButtonElement>(null)
   // React keys can appear in diagnostics; never use the bearer token as a key.
@@ -27,12 +27,13 @@ export function LocationPicker(props: Props) {
     {open && layer?.host && createPortal(<SearchAreaSheet key={`${props.mode}:${binding.key}`} {...props} close={() => { setOpen(false); props.onClose?.() }}/>, layer.host)}
   </div>
 }
-function SearchAreaSheet({ mode, value, radiusMiles, disabled, save, close, openInitially }: Props & { close: () => void }) {
+function SearchAreaSheet({ mode, value, radiusMiles, disabled, save, close, openInitially, confirmLabel }: Props & { close: () => void }) {
   const current = useCurrent(), { activate } = useModalLayer()!
   const client = useMemo(() => searchLocationClient(current.session.access_token), [current.session.access_token])
   const [initial, setInitial] = useState<{ center: MapCenter; zoom: number; available: boolean } | null>(null)
   const [defaultArea, setDefaultArea] = useState<Props['value'] | null>(null)
   const [ready, setReady] = useState(false), [error, setError] = useState(''), [query, setQuery] = useState('')
+  const [mapError, setMapError] = useState('')
   const [suggestions, setSuggestions] = useState<{ placeId: string; label: string }[]>([])
   const [searching, setSearching] = useState(false), [locating, setLocating] = useState(false), [saving, setSaving] = useState(false)
   const [preview, setPreview] = useState<MapPreview | null>(null)
@@ -83,7 +84,7 @@ function SearchAreaSheet({ mode, value, radiusMiles, disabled, save, close, open
   }, [client])
   const move = useCallback((center?: MapCenter) => {
     if (savingRef.current) return
-    version.current++; operation.current?.abort(); setPreview(null); setLabel(''); setLocating(true); setSuggestions([])
+    version.current++; operation.current?.abort(); setDefaultArea(null); setPreview(null); setLabel(''); setLocating(true); setSuggestions([])
     if (moveTimer.current) clearTimeout(moveTimer.current)
     if (center) moveTimer.current = setTimeout(() => void resolve({ kind: 'pin', mode, center, deviceAssisted: false }), 450)
   }, [mode, resolve])
@@ -93,17 +94,15 @@ function SearchAreaSheet({ mode, value, radiusMiles, disabled, save, close, open
     const controller = new AbortController()
     void mountSearchMap(mapElement.current, { center: initial.center, zoom: initial.zoom, radiusMiles, signal: controller.signal, onMoving: () => { if (live) move() }, onMove: center => { if (live) move(center) }, onError: failure => {
       if (!live) return
-      version.current++; operation.current?.abort()
-      if (moveTimer.current) clearTimeout(moveTimer.current)
-      setReady(false); setPreview(null); setSuggestions([]); setSearching(false); setLocating(false); setError(failure.message)
+      setReady(false); setMapError(failure.message)
     } }).then(result => {
       if (!live) { result.destroy(); return }
       instance = result; map.current = result; setReady(true)
-    }).catch(failure => { if (live) setError(failure instanceof Error ? failure.message : 'The map could not load.') })
+    }).catch(failure => { if (live) setMapError(failure instanceof Error ? failure.message : 'The map could not load.') })
     return () => { live = false; controller.abort(); instance?.destroy(); map.current = null }
   }, [initial, radiusMiles, move])
   useEffect(() => {
-    if (query.trim().length < 2 || !ready || saving) return
+    if (query.trim().length < 2 || !initial?.available || saving) return
     const controller = new AbortController(); let live = true
     const timer = setTimeout(() => {
       void client.suggestions({ mode, input: query.trim(), sessionToken: session.current }, controller.signal).then(result => {
@@ -111,7 +110,7 @@ function SearchAreaSheet({ mode, value, radiusMiles, disabled, save, close, open
       }).catch(failure => { if (live) setError(failure instanceof Error ? failure.message : 'Search is unavailable.') }).finally(() => { if (live) setSearching(false) })
     }, 300)
     return () => { live = false; clearTimeout(timer); controller.abort() }
-  }, [client, mode, query, ready, saving])
+  }, [client, mode, query, initial?.available, saving])
   function select(placeId: string) {
     setSuggestions([]); setQuery(''); setSearching(false); setActiveSuggestion(-1)
     const token = session.current; session.current = crypto.randomUUID()
@@ -159,7 +158,7 @@ function SearchAreaSheet({ mode, value, radiusMiles, disabled, save, close, open
     <header className="row"><button ref={backButton} type="button" className="round" aria-label="Back to preferences" disabled={saving} onClick={close}><Icon name="Back"/></button><h2>Search area</h2></header>
     <div className="location-search-controls">
       <input type="search" role="combobox" aria-label="Search city or neighborhood" aria-expanded={suggestions.length > 0} aria-controls="location-suggestions" aria-autocomplete="list" aria-activedescendant={activeSuggestion >= 0 ? `location-suggestion-${activeSuggestion}` : undefined}
-        placeholder="Search city or neighborhood" maxLength={120} value={query} disabled={!ready || saving} onChange={event => {
+        placeholder="Search city or neighborhood" maxLength={120} value={query} disabled={!initial?.available || saving} onChange={event => {
           version.current++; operation.current?.abort(); if (moveTimer.current) clearTimeout(moveTimer.current);
           setDefaultArea(null); setQuery(event.target.value); setSuggestions([]); setActiveSuggestion(-1); setSearching(event.target.value.trim().length >= 2); setPreview(null); setLocating(false); setError('');
         }}
@@ -168,7 +167,7 @@ function SearchAreaSheet({ mode, value, radiusMiles, disabled, save, close, open
           if (event.key === 'Enter') { event.preventDefault(); if (suggestions[activeSuggestion]) select(suggestions[activeSuggestion].placeId) }
           if (event.key === 'Escape' && suggestions.length) { event.preventDefault(); event.stopPropagation(); setSuggestions([]) }
         }}/>
-      <button type="button" className="location-current" disabled={!ready || saving || locating || current.busy || !current.available || !deviceLocationAvailable()} onClick={() => void currentLocation()}><Icon name="Location"/>Use my current location</button>
+      <button type="button" className="location-current" disabled={!initial?.available || saving || locating || current.busy || !current.available || !deviceLocationAvailable()} onClick={() => void currentLocation()}><Icon name="Location"/>Use my current location</button>
       {searching && <span role="status">Searching…</span>}
       {!searching && query.trim().length >= 2 && !suggestions.length && !error && <span role="status">No areas found.</span>}
       {!!suggestions.length && <ul id="location-suggestions" className="location-suggestions" role="listbox" aria-label="Areas">{suggestions.map((item, index) => <li key={item.placeId} id={`location-suggestion-${index}`} role="option" aria-selected={activeSuggestion === index}><button type="button" onClick={() => select(item.placeId)}>{item.label}</button></li>)}</ul>}
@@ -176,13 +175,13 @@ function SearchAreaSheet({ mode, value, radiusMiles, disabled, save, close, open
     <div className="location-map-frame" inert={saving}>
       <div ref={mapElement} className="location-map" aria-label="Choose search area on map"/>
       {ready && <div className={`location-center-pin ${locating ? 'moving' : ''}`} aria-hidden="true"><Icon name="Location"/></div>}
-      {!ready && !error && <p className="location-map-loading" role="status">Loading map…</p>}
+      {!ready && !mapError && !error && <p className="location-map-loading" role="status">Loading map…</p>}
     </div>
     <footer className="location-picker-footer">
       <p className="location-chosen" role="status">{locating ? 'Finding area…' : label || 'Choose an area'}</p>
-      <ErrorMessage>{error}</ErrorMessage>
-      {!ready && error && <button type="button" className="btn light" onClick={() => { setError(''); setInitial(null); setReady(false); setRetry(count => count + 1) }}>Retry map</button>}
-      <button type="button" className="btn" disabled={(!preview && !defaultArea) || !ready || locating || saving || disabled} onClick={() => void confirm()}>{saving ? 'Saving…' : 'Set search area'}</button>
+      <ErrorMessage>{error || (mapError && `${mapError} You can still search by city or neighborhood.`)}</ErrorMessage>
+      {!ready && (error || mapError) && <button type="button" className="btn light" onClick={() => { setError(''); setMapError(''); setInitial(null); setReady(false); setRetry(count => count + 1) }}>Retry map</button>}
+      <button type="button" className="btn" disabled={(!preview && !defaultArea) || !initial?.available || locating || saving || disabled} onClick={() => void confirm()}>{saving ? 'Saving…' : confirmLabel ?? 'Set search area'}</button>
     </footer>
   </section>
 }

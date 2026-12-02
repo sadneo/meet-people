@@ -83,9 +83,6 @@ for (const identity of [{ gender: 'Nonbinary', sexuality: 'Bisexual' }, { gender
     await expect(page.getByRole('group', { name: 'Who would you like to meet?', exact: true })).toHaveCount(0);
     await page.getByRole('combobox', { name: 'Gender', exact: true }).selectOption(identity.gender);
     await page.getByRole('combobox', { name: 'Sexuality', exact: true }).selectOption(identity.sexuality);
-    await page.getByRole('button', { name: 'Save changes', exact: true }).click();
-    await page.getByRole('button', { name: 'Edit profile', exact: true }).click();
-    await page.getByRole('button', { name: 'Dating Profile', exact: true }).click();
     const clarification = page.getByRole('group', { name: 'Who would you like to meet?', exact: true });
     await expect(clarification).toBeVisible();
     await clarification.getByRole('checkbox', { name: 'Woman', exact: true }).check();

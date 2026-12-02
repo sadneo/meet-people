@@ -63,6 +63,7 @@ for(const viewport of [{width:320,height:568},{width:375,height:667}])test(`Mess
  await page.getByRole('button',{name:'Find a group',exact:true}).click()
  const dialog=page.getByRole('dialog',{name:'Find a group'})
  await dialog.getByRole('button',{name:'Find a group',exact:true}).click()
+ await expect(dialog.getByRole('button',{name:'Refresh search status'})).toHaveCount(0)
  await dialog.getByRole('button',{name:'Check for a group'}).click()
  await expect(dialog.getByText('Campus library · 3 people')).toBeVisible()
  await dialog.getByRole('button',{name:'Accept this group'}).click()

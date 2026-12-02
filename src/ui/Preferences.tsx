@@ -3,6 +3,7 @@ import type { FriendsPreferences } from "../../shared/friends-search-preferences
 import {
   DatingProfileSchema,
   automaticDatingTargets,
+  validDatingTransition,
   completeDatingProfile,
   datingNeedsClarification,
   type DatingProfile,
@@ -312,7 +313,29 @@ export function DatingPreferencesPanel({ done, view = 'all', onSavingChange, fin
   const [detailsOpen, setDetailsOpen] = useState(false), [detailsBusy, setDetailsBusy] = useState(false);
   const [finishing, setFinishing] = useState(false), [finishError, setFinishError] = useState('');
   const finishLock = useRef(false);
+  const [resumeOnSave, setResumeOnSave] = useState(false);
+  const lastSaved = useRef<{profileRevision: number; searchRevision: number} | null>(null);
+  const resumeLock = useRef(false);
   const pause = useAction();
+  async function resume() {
+    if (!resumeOnSave) return true;
+    const confirmed = lastSaved.current ?? resource.snapshot;
+    if (!confirmed || resumeLock.current) return false;
+    resumeLock.current = true;
+    setFinishing(true); onSavingChange?.(true);
+    try {
+      await datingLiveClient(current.session.access_token).enable({ enabled: true, expectedProfileRevision: confirmed.profileRevision, expectedSearchRevision: confirmed.searchRevision });
+      setResumeOnSave(false);
+      return true;
+    } catch {
+      setFinishError('Your edits are saved. Check your Dating status and resume when ready.');
+      await resource.reload();
+      return false;
+    } finally {
+      resumeLock.current = false;
+      setFinishing(false); onSavingChange?.(false);
+    }
+  }
   const [pauseUncertain, setPauseUncertain] = useState(false);
   const current = useCurrent(),
     resource = useDatingPreferences(
@@ -324,7 +347,17 @@ export function DatingPreferencesPanel({ done, view = 'all', onSavingChange, fin
     if (!resource.snapshot) return false;
     if (notify) onSavingChange?.(true);
     const nextProfile = automaticDatingTargets(profile) !== null ? { ...profile, clarifiedTargets: [] } : profile;
-    try { return !!await resource.save({ expectedProfileRevision: resource.snapshot.profileRevision, expectedSearchRevision: resource.snapshot.searchRevision, profile: nextProfile, search }); }
+    try {
+      let previous = resource.snapshot;
+      if (nextProfile.clarifiedTargets.length && !validDatingTransition(previous.profile, nextProfile)) {
+        const cleared = await resource.save({ expectedProfileRevision: previous.profileRevision, expectedSearchRevision: previous.searchRevision, profile: { ...nextProfile, clarifiedTargets: [] }, search });
+        if (!cleared) return false;
+        previous = cleared;
+      }
+      const saved = await resource.save({ expectedProfileRevision: previous.profileRevision, expectedSearchRevision: previous.searchRevision, profile: nextProfile, search });
+      if (saved) lastSaved.current = saved;
+      return !!saved;
+    }
     finally { if (notify) onSavingChange?.(false); }
   }
   return (
@@ -336,14 +369,14 @@ export function DatingPreferencesPanel({ done, view = 'all', onSavingChange, fin
       />
       <ErrorMessage>{finishError}</ErrorMessage>
       {resource.snapshot?.profile.enabled && (
-        <div className="account-note"><p>Pause Dating to edit preferences. Your profile stays paused until you start discovery again.</p>
+        <div className="account-note"><p>Pause Dating while editing. Choose Save and resume Dating when you’re finished.</p>
           <button type="button" className="btn light" disabled={pause.busy || resource.busy || resource.loading || pauseUncertain} onClick={() => {
             onSavingChange?.(true);
             void pause.run(async () => {
               setPauseUncertain(true);
               await datingLiveClient(current.session.access_token).enable({ enabled: false,
                 expectedProfileRevision: resource.snapshot!.profileRevision, expectedSearchRevision: resource.snapshot!.searchRevision });
-              if (await resource.reload()) setPauseUncertain(false);
+              if (await resource.reload()) { lastSaved.current = null; setPauseUncertain(false); setResumeOnSave(true); }
             }).finally(() => onSavingChange?.(false));
           }}>{pause.busy ? 'Pausing…' : 'Pause Dating to edit'}</button>
         </div>
@@ -353,17 +386,17 @@ export function DatingPreferencesPanel({ done, view = 'all', onSavingChange, fin
       {resource.snapshot && areaOnly && !resource.snapshot.profile.enabled && <LocationPicker mode="dating" openInitially onClose={done}
         value={resource.snapshot.search?.searchArea ?? { source: 'home', resolvedLocationRef: null }}
         radiusMiles={resource.snapshot.search?.radiusMiles ?? defaultBounds.radiusMiles} disabled={!resource.canWrite || pause.busy}
-        save={searchArea => savePreferences(resource.snapshot!.profile, { ...(resource.snapshot!.search ?? defaultBounds), searchArea })}/>}
-      {resource.snapshot && view === 'all' && !areaOnly && <DatingSearchForm key={reloadKey} initialProfile={resource.snapshot.profile} initialSearch={resource.snapshot.search ?? { ...defaultBounds, searchArea: { source: 'home', resolvedLocationRef: null } }} disabled={!resource.canWrite} saving={resource.busy} save={savePreferences} done={done} editDetails={() => setDetailsOpen(true)}/>}
+        confirmLabel={resumeOnSave ? "Set area and resume Dating" : undefined} save={async searchArea => await savePreferences(resource.snapshot!.profile, { ...(resource.snapshot!.search ?? defaultBounds), searchArea }) && await resume()}/>}
+      {resource.snapshot && view === 'all' && !areaOnly && <DatingSearchForm key={`${reloadKey}:${resource.snapshot.profile.enabled}`} initialProfile={resource.snapshot.profile} initialSearch={resource.snapshot.search ?? { ...defaultBounds, searchArea: { source: 'home', resolvedLocationRef: null } }} disabled={!resource.canWrite} saving={resource.busy || finishing} save={savePreferences} submitLabel={resumeOnSave ? "Save and resume Dating" : "Done"} done={() => { void resume().then(ok => { if (ok) done() }); }} editDetails={() => setDetailsOpen(true)}/>}
       {detailsOpen && <Modal title="Dating details" close={() => { if (!detailsBusy) setDetailsOpen(false) }}>
-        <DatingPreferencesPanel view="profile" onSavingChange={setDetailsBusy} done={() => { setDetailsOpen(false); void resource.reload().then(result => { if (result) setReloadKey(value => value + 1); }); }}/>
+        <DatingPreferencesPanel view="profile" onSavingChange={setDetailsBusy} done={() => { setDetailsOpen(false); void resource.reload().then(result => { if (result) { lastSaved.current = result; setReloadKey(value => value + 1); } }); }}/>
       </Modal>}
       {resource.snapshot && view !== 'all' && (
         <DatingForm
           view={view}
           cancel={done}
           saving={resource.phase === 'saving' || finishing}
-          key={`${resource.snapshot.profileRevision}:${resource.snapshot.searchRevision}`}
+          key={`${reloadKey}:${resource.snapshot.profile.enabled}`}
           initialProfile={resource.snapshot.profile}
           initialSearch={
             resource.snapshot.search ?? {
@@ -372,7 +405,7 @@ export function DatingPreferencesPanel({ done, view = 'all', onSavingChange, fin
             }
           }
           disabled={!resource.canWrite || finishing}
-          submitLabel={finishSetup ? 'Save and start Dating' : undefined}
+          submitLabel={finishSetup ? 'Save and start Dating' : resumeOnSave ? 'Save and resume Dating' : undefined}
             save={async (profile, search) => {
               if (finishLock.current) return false;
               finishLock.current = true;
@@ -382,6 +415,7 @@ export function DatingPreferencesPanel({ done, view = 'all', onSavingChange, fin
                 // The final labeled save also opts in, after checking fresh revisions.
                 const error = await finishSetup?.();
                 if (error) { setFinishError(error); return false; }
+                if (!await resume()) return false;
                 done(); return true;
               } catch (error) {
                 setFinishError(error instanceof Error ? error.message : 'Dating could not be started. Check your saved preferences and try again.');
@@ -393,10 +427,10 @@ export function DatingPreferencesPanel({ done, view = 'all', onSavingChange, fin
     </>
   );
 }
-function DatingSearchForm({ initialProfile, initialSearch, disabled, saving, save, done, editDetails }: {
+function DatingSearchForm({ initialProfile, initialSearch, disabled, saving, save, done, editDetails, submitLabel }: {
   initialProfile: DatingProfile; initialSearch: DatingSearch; disabled: boolean; saving: boolean;
   save: (profile: DatingProfile, search: DatingSearch) => Promise<boolean>; done: () => void;
-  editDetails: () => void;
+  editDetails: () => void; submitLabel: string;
 }) {
   const profile = initialProfile;
   const [search, setSearch] = useState(initialSearch), [validation, setValidation] = useState('');
@@ -430,7 +464,7 @@ function DatingSearchForm({ initialProfile, initialSearch, disabled, saving, sav
     <section className="dating-preference-summary"><h3>Your Dating profile</h3><dl>
       <div><dt>Your intention</dt><dd>{profile.intent || 'Not set'}</dd></div><div><dt>Relationship style</dt><dd>{profile.style || 'Not set'}</dd></div>
     </dl><button type="button" className="text-link" disabled={saving} onClick={editDetails}>Edit profile details <Icon name="ChevronRight"/></button></section>
-    <button className="btn" disabled={saving}>Done</button>
+    <button className="btn" disabled={saving}>{submitLabel}</button>
   </form>;
 }
 function DatingForm({
@@ -458,10 +492,6 @@ function DatingForm({
   useDefaultArea('dating', view !== 'profile' && !disabled && !search.searchArea.resolvedLocationRef, searchArea => {
     setSearch(previous => previous.searchArea.resolvedLocationRef ? previous : { ...previous, searchArea })
   })
-  const establishedIdentityChanged =
-    !!(initialProfile.gender || initialProfile.sexuality) &&
-    (profile.gender !== initialProfile.gender ||
-      profile.sexuality !== initialProfile.sexuality);
   function identity(key: "gender" | "sexuality", value: string) {
     setProfile({ ...profile, [key]: value, clarifiedTargets: [] });
   }
@@ -469,7 +499,7 @@ function DatingForm({
     <form className={view === 'profile' ? 'profile-editor' : undefined}
       onSubmit={(event) => {
         event.preventDefault();
-        if (view === 'setup' && (!search.searchArea.resolvedLocationRef || !completeDatingProfile(profile) && !establishedIdentityChanged)) {
+        if (view === 'setup' && (!search.searchArea.resolvedLocationRef || !completeDatingProfile(profile))) {
           setValidation('Complete your Dating details and confirm a search area.');
           return;
         }
@@ -514,12 +544,7 @@ function DatingForm({
             </label>{view === 'profile' && <label className="account-check"><input type="checkbox" checked={profile.visibility[key]} onChange={event => setProfile({ ...profile, visibility: { ...profile.visibility, [key]: event.target.checked } })}/>Show {key} in Dating</label>}</div>
           );
         })}
-        {establishedIdentityChanged && datingNeedsClarification(profile) ? (
-          <p className="account-note">
-            Save your identity change first, then reopen preferences to confirm
-            who you’d like to meet.
-          </p>
-        ) : datingNeedsClarification(profile) ? (
+        {datingNeedsClarification(profile) ? (
           <fieldset
             disabled={!profile.gender || !profile.sexuality}
           >
@@ -643,7 +668,7 @@ function DatingForm({
         {view === 'setup' && submitLabel && <p className="account-note">Your profile will appear in Dating. You can pause from Discover anytime.</p>}
         {view !== 'profile' && <><ErrorMessage>{validation}</ErrorMessage><button className="btn" disabled={saving}>{saving ? 'Saving…' : submitLabel ?? (view === 'setup' ? 'Continue' : 'Save Dating preferences')}</button></>}
       </fieldset>
-      {view === 'profile' && <div className="dating-profile-actions"><button type="button" className="btn light" disabled={saving} onClick={cancel}>Cancel</button><button className="btn" disabled={disabled}>{saving ? 'Saving…' : 'Save changes'}</button></div>}
+      {view === 'profile' && <div className="dating-profile-actions"><button type="button" className="btn light" disabled={saving} onClick={cancel}>Cancel</button><button className="btn" disabled={disabled}>{saving ? 'Saving…' : submitLabel ?? 'Save changes'}</button></div>}
     </form>
   );
 }

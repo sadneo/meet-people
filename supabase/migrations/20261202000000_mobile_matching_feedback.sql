@@ -14,14 +14,14 @@ $$;
 revoke all on function public.get_dating_scoring_pool_v2(uuid,jsonb) from public, anon, authenticated;
 grant execute on function public.get_dating_scoring_pool_v2(uuid,jsonb) to service_role;
 
--- Only an active peer may read this small shared profile. Never include Dating-only fields.
+-- Only an active peer or recipient of a pending request may read this small shared profile. Never include Dating-only fields.
 create function public.messaging_peer_profile(peer_in uuid) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare actor uuid := safety_private.actor();
 begin
  if not public.safety_pair_allowed(actor,peer_in) or not active_friends_private.adult_account(actor)
     or not active_friends_private.adult_account(peer_in) or not (
-   social_private.connection_state(actor,peer_in)->>'status' = 'connected'
+   social_private.connection_state(actor,peer_in)->>'status' in ('connected','incoming')
    or exists(select 1 from public.conversation_participants a join public.conversation_participants b using(conversation_id)
      join public.conversations c on c.id=a.conversation_id where c.kind <> 'direct' and a.user_id=actor and b.user_id=peer_in and a.left_at is null and b.left_at is null)
    or exists(select 1 from active_friends_private.group_members a join active_friends_private.group_members b using(group_id)

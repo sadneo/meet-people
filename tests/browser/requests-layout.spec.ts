@@ -156,3 +156,14 @@ test('the safety sheet rises from the bottom edge and keeps its action visible',
   expect(bounds.width).toBe(630)
   expect(bounds.height).toBeLessThan(980)
 })
+
+test('opening an incoming profile leaves the decision to the recipient', async ({ page }) => {
+  const fixture = await requestFixture(page)
+  await page.goto('/messages/requests')
+  await page.getByRole('button', {name: 'View Taylor’s profile'}).click()
+  const profile = page.getByRole('dialog', {name: 'Taylor'})
+  await expect(profile.getByText('I enjoy coffee walks.')).toBeVisible()
+  await profile.getByRole('button', {name: 'Close'}).click()
+  await expect(page.getByRole('button', {name: 'Accept'})).toBeEnabled()
+  expect(fixture.writes()).toBe(0)
+})
