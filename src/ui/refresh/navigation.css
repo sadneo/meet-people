@@ -1,0 +1,16 @@
+/* Bottom tabs: a quiet bar with a pill behind the current destination. */
+@media (max-width: 800px) {
+  :root .shell > .app-navigation {
+    gap: 0; padding: 2px 6px env(safe-area-inset-bottom); border: 0;
+    background: #fffffff5; backdrop-filter: blur(18px); box-shadow: 0 -1px 0 var(--line), 0 -8px 28px #4934210d;
+  }
+  :root .shell > .app-navigation > a:not(:first-child) { position: relative; gap: 2px; padding-block: 0 4px; border-radius: var(--radius-md); color: var(--muted); font-size: 11px; font-weight: 600; }
+  :root .shell > .app-navigation > a.active { background: transparent; color: var(--primary-strong); font-weight: 800; }
+  :root .shell > .app-navigation .ui-icon {
+    box-sizing: border-box; width: 56px; max-width: 100%; height: auto; min-height: 22px; flex: 0 1 28px; padding: 3px 17px;
+    border-radius: var(--pill); transition: background-color 180ms ease;
+  }
+  :root .shell > .app-navigation > a.active .ui-icon { background: var(--primary-soft); stroke-width: 2.2; }
+  :root .shell > .app-navigation .activity-dot { position: absolute; top: 11px; left: calc(50% + 8px); right: auto; width: 10px; height: 10px; border: 2px solid #fff; border-radius: 50%; background: #d63864; }
+}
+@media (prefers-reduced-motion: reduce) { :root .shell > .app-navigation .ui-icon { transition: none; } }

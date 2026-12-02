@@ -5,7 +5,7 @@ import './discover-modes.css'
 type DiscoveryMode = 'Friends' | 'Dating'
 type Props = {
   adult: boolean
-  mode: DiscoveryMode | 'Food'
+  mode: DiscoveryMode
   discoverSearch?: string
   onModeChange?: (mode: DiscoveryMode) => void
   label?: string
@@ -21,9 +21,5 @@ export function DiscoverModes({ adult, mode, discoverSearch = '', onModeChange, 
         ? <button type="button" key={item} data-mode={item} aria-pressed={item === mode} onClick={() => onModeChange(item)}>{label}</button>
         : <Link key={item} data-mode={item} to={`/matchmaking?${params}`}>{label}</Link>
     })}
-    {mode === 'Food' && <Link data-mode="Food" to="/matchmaking/food" aria-current="page"
-      state={{ discoverSearch }} onClick={event => event.preventDefault()}>
-      <Icon name="Food"/><span>Food</span>
-    </Link>}
   </div>
 }
