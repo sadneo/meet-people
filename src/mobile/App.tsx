@@ -27,10 +27,9 @@ import { Onboarding } from "../ui/Onboarding";
 import { Settings } from "../ui/Settings";
 import { Events, EventDetail } from "../ui/Events";
 import { EventGroup } from './EventGroup';
-import { Messages } from "../ui/Messages";
+import { PageSkeleton } from "../ui/loading/PageSkeleton";
 import { Requests } from "../ui/Requests";
 import { Activity } from "../ui/Activity";
-import { Garden } from "../features/garden/Garden";
 import { retainGardenFor } from '../features/garden/state';
 import { BootLoading } from '../ui/loading/BootLoading';
 import { Legal } from "../ui/Public";
@@ -46,6 +45,9 @@ import PushBridge from "../platform/PushBridge";
 import { useUsageHeartbeat } from "../features/usage/tracker";
 import { prefersReducedMotion } from "../ui/feedback";
 import { Toaster } from "../ui/FeedbackUi";
+
+const Garden = lazy(() => import('../features/garden/Garden').then(module => ({ default: module.Garden })));
+const Messages = lazy(() => import('../ui/Messages').then(module => ({ default: module.Messages })));
 
 const DevelopmentNavigator = import.meta.env.DEV || import.meta.env.VITE_DEV_TOOLS === 'true'
   ? lazy(() => import('./DevelopmentNavigator'))
@@ -216,13 +218,13 @@ export default function App() {
           <Route path="/onboarding" element={<Onboarding />} />
           <Route element={<Shell />}>
             {session && <Route index element={<Navigate replace to="/matchmaking" />} />}
-            <Route path="/home" element={<Garden />} />
-            <Route path="/community" element={<Garden />} />
+            <Route path="/home" element={<Suspense fallback={<PageSkeleton view="garden"/>}><Garden/></Suspense>} />
+            <Route path="/community" element={<Suspense fallback={<PageSkeleton view="garden"/>}><Garden/></Suspense>} />
             <Route path="/matchmaking" element={<Discover />} />
             <Route path="/events" element={<Events />} />
             <Route path="/events/:id" element={<EventDetail renderGroup={(id, available) => <EventGroup id={id} available={available} />} />} />
-            <Route path="/messages" element={<Messages />} />
-            <Route path="/messages/chat" element={<Messages />} />
+            <Route path="/messages" element={<Suspense fallback={<PageSkeleton view="inbox"/>}><Messages/></Suspense>} />
+            <Route path="/messages/chat" element={<Suspense fallback={<PageSkeleton view="chat"/>}><Messages/></Suspense>} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/activity" element={<Activity />} />

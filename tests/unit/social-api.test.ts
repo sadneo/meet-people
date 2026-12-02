@@ -119,3 +119,13 @@ it('cancels only the selected outgoing request and surfaces a stale cancellation
   expect((await request('connections', 'POST', `/${b}/cancel`, { requestedAt }, transport)).status).toBe(409)
   expect(remove).not.toHaveBeenCalled()
 })
+
+it('paginates validated whole-inbox searches under the verified actor', async () => {
+  const search = vi.fn(async () => ({ data: { conversations: [], hasMore: false }, error: null }))
+  const transport = configured({ socialInbox: search })
+  expect((await request('conversations', 'GET', '/?q=%20Jordan%20&page=2', undefined, transport)).status).toBe(200)
+  expect(search).toHaveBeenCalledExactlyOnceWith(2, 'Jordan')
+  expect((await request('conversations', 'GET', '/?q=Jordan&actor=other', undefined, transport)).status).toBe(400)
+  expect((await request('conversations', 'GET', '/?q=' + 'a'.repeat(121), undefined, transport)).status).toBe(400)
+  expect(search).toHaveBeenCalledOnce()
+})

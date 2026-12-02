@@ -47,7 +47,7 @@ export function ActiveFriends({ close, changed, onSetupBusy }: {
   <ResourceState loading={loading} error={error} reload={()=>void refresh()}/>
   {uncertain&&<p role="status">Your action may already be saved. Refresh search status before another change.</p>}
   {status?.proposal?<ProposalReview key={status.proposal.id} status={status} disabled={disabled} mutate={mutate}/>:status?.state==='formed'&&status.groupId?
-   <div className="card"><h3>Your group is ready.</h3><Link className="btn" onClick={close} to={`/messages/chat?group=${encodeURIComponent(status.groupId)}`}>Open group chat</Link><ActionButton secondary disabled={disabled} onClick={()=>void refresh()}>Refresh search status</ActionButton></div>:
+   <div className="card"><h3>Your group is ready.</h3><Link className="btn" onClick={close} to={`/messages/chat?group=${encodeURIComponent(status.groupId)}`}>Open group chat</Link></div>:
    active?<div className="card" role="status"><h3>Looking for a group…</h3><p>Different interests are welcome. You’ll review the full roster before joining.</p><div className="row"><ActionButton disabled={disabled} onClick={()=>void mutate('check')}>Check for a group</ActionButton><ActionButton secondary disabled={disabled} onClick={()=>void mutate('cancel')}>Cancel search</ActionButton></div></div>:
    <><section className="group-search-summary"><p className="group-search-size"><b>You + {ideal}</b> new friends</p><ActionButton disabled={disabled||!status?.enabled||!setupReady||current.busy} onClick={()=>void mutate('join',{preferredNewFriends:ideal,minimumGroupSize:2,maximumGroupSize:ideal+1,allowExistingGroups:allowExisting})}>Find a group</ActionButton></section>
     {status?.enabled&&<ResourceState loading={readiness.loading} error={readiness.error} reload={readiness.reload}/>}
@@ -58,7 +58,7 @@ export function ActiveFriends({ close, changed, onSetupBusy }: {
 
     {status&&!status.enabled&&<p role="status">Group search is not available right now.</p>}
    </>}
-  <div className="row"><ActionButton secondary disabled={busy||loading} onClick={()=>void refresh()}>Refresh search status</ActionButton><ActionButton secondary disabled={busy} onClick={()=>setPreferences(value=>!value)}>Search preferences</ActionButton></div>
+  <div className="row">{(uncertain || status?.proposal) && !error && <ActionButton secondary disabled={busy||loading} onClick={()=>void refresh()}>Refresh search status</ActionButton>}<ActionButton secondary disabled={busy} onClick={()=>setPreferences(value=>!value)}>Search preferences</ActionButton></div>
   {preferences&&<FriendsPreferencesPanel done={()=>{setPreferences(false);readiness.reload();void refresh()}}/>}
   <ActionButton secondary disabled={disabled} onClick={()=>setScheduleOpen(true)}>Edit availability &amp; timezone</ActionButton>
   {scheduleOpen&&<SharedProfileEditor field="availability" close={()=>{setScheduleOpen(false);readiness.reload();void refresh()}}/>}

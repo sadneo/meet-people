@@ -16,6 +16,15 @@ const pool = (): DatingScoringPool => ({ viewer: signals, candidates: [candidate
 const publicCandidate = (id: string) => ({ id, name: 'Alex', age: 23, city: 'Campus', bio: 'Bio', avatar: null, photoRevision: 0, interests: ['Coffee'], areaDistanceMiles: 1, heightInches: null, gender: null, sexuality: null, intent: 'Long-term relationship', style: 'Monogamy' })
 
 describe('rules-based Dating signals', () => {
+  it('ranks shared relationship styles first while retaining other eligible styles', () => {
+    const input = pool()
+    input.viewer = { ...signals, style: 'Monogamy' }
+    input.candidates[0].style = 'Non-monogamy'
+    input.candidates[1].style = 'Monogamy'
+    expect(rankDatingPool(input).map(person => person.id)).toEqual([two, one])
+    input.viewer.style = 'Exploring my relationship style'
+    expect(rankDatingPool(input).map(person => person.id)).toEqual([one, two])
+  })
   it('supports one custom interest with unchanged weights and no overlap requirement', () => {
     const input = pool()
     input.viewer = { ...signals, interests: ['sci-fi'] }

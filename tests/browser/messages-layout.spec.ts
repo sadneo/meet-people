@@ -87,3 +87,44 @@ test('an active peer named Unavailable account retains safety actions everywhere
   await page.getByRole('button', { name: 'View conversation members' }).click()
   await expect(page.getByRole('dialog').getByRole('button', { name: 'Block or report' })).toBeVisible()
 })
+
+test('tapping the portrait opens a shared profile from the inbox and conversation', async ({ page }) => {
+  await wiringFixture(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/messages')
+  for (const region of ['.live-inbox', '.chat-header']) {
+    await page.locator(region).getByRole('button', { name: 'View Taylor’s profile' }).click()
+    const profile = page.getByRole('dialog', { name: 'Taylor', exact: true })
+    await expect(profile.getByText('I enjoy coffee walks.')).toBeVisible()
+    await expect(profile.getByText('Coffee', { exact: true })).toBeVisible()
+    await profile.getByRole('button', { name: /close/i }).click()
+    if (region === '.live-inbox') await page.locator('.contact-copy').click()
+  }
+})
+
+test('inbox search paginates matches independently of the unfiltered inbox', async ({ page }) => {
+  await wiringFixture(page)
+  const searchedPages: string[] = []
+  await page.route('**/api/conversations?*', route => {
+    const params = new URL(route.request().url()).searchParams
+    const searching = params.get('q') === 'Jordan'
+    const pageNumber = params.get('page')!
+    if (searching) searchedPages.push(pageNumber)
+    const name = searching ? (pageNumber === '1' ? 'Jordan Lee' : 'Jordan Kim') : 'Taylor'
+    return route.fulfill({ json: {hasMore: pageNumber === '1', conversations: [{
+      id: pageNumber === '2' ? conversationId : 'c0000000-0000-4000-8000-000000000002',
+      kind: 'direct', mode: 'friends', created_at: '2026-10-27T12:00:00Z',
+      participants: [{id: peer, display_name: name, avatar_url: null, last_read_seq: 0}],
+      latest_message: null, unread_count: 0,
+    }]}})
+  })
+  await page.goto('/messages')
+  await expect(page.locator('.contact-copy')).toContainText('Taylor')
+  await page.getByLabel('Search conversations').fill('Jordan')
+  await expect(page.locator('.contact-copy')).toContainText('Jordan Lee')
+  await page.getByRole('button', { name: 'Next', exact: true }).click()
+  await expect(page.locator('.contact-copy')).toContainText('Jordan Kim')
+  expect(searchedPages).toEqual(['1', '2'])
+  await page.getByLabel('Search conversations').fill('')
+  await expect(page.locator('.contact-copy')).toContainText('Taylor')
+})

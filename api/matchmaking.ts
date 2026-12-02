@@ -107,7 +107,7 @@ export interface UserContextTransport {
     cancelSentRequest?(target: string, requestedAt: string): PromiseLike<RpcResponse>
     socialConnectionList?(): PromiseLike<RpcResponse>
     connectionRequestAllowance?(): PromiseLike<RpcResponse>
-    socialInbox?(page: number): PromiseLike<RpcResponse>
+    socialInbox?(page: number, query?: string): PromiseLike<RpcResponse>
     socialHistory?(conversation: string, before: number | null, after: number | null): PromiseLike<RpcResponse>
     socialSend?(conversation: string, body: string, requestId: string): PromiseLike<RpcResponse>
     socialRead?(conversation: string, seq: number): PromiseLike<RpcResponse>
@@ -172,7 +172,7 @@ export function createUserContextTransport(config: { url: string; publicKey: str
         cancelSentRequest: (target, requestedAt) => client.rpc('cancel_sent_request', { target_in: target, requested_at_in: requestedAt }),
         socialConnectionList: () => client.rpc('social_connection_list'),
         connectionRequestAllowance: () => client.rpc('get_connection_request_allowance'),
-        socialInbox: page => client.rpc('social_inbox', { page_in: page }),
+        socialInbox: (page, query) => query ? client.rpc('search_social_inbox', {page_in: page, query_in: query}) : client.rpc('social_inbox', {page_in: page}),
         socialHistory: (conversation, before, after) => client.rpc('social_history', { conversation_in: conversation, before_in: before, after_in: after }),
         socialSend: (conversation, body, requestId) => client.rpc('social_send', { conversation_in: conversation, body_in: body, request_in: requestId }),
         socialRead: (conversation, seq) => client.rpc('social_read', { conversation_in: conversation, seq_in: seq }),

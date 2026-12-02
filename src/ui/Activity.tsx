@@ -1,3 +1,4 @@
+import { PeerPhoto } from './PeerPhoto'
 import { useCallback, useMemo, useState } from "react";
 import { PullToRefresh } from './PullToRefresh';
 import { Link, useLocation, useNavigate } from "react-router";
@@ -55,7 +56,7 @@ export function Activity() {
           Refresh
         </ActionButton>
       </div>
-      {matches && <div className="tabs" role="group" aria-label="Matches and plans view">{['Upcoming', 'Connections', 'Past'].map(name => <button key={name} type="button" aria-pressed={tab === name} className={tab === name ? 'active' : ''} onClick={() => setTab(name)}>{name}</button>)}</div>}
+      {matches && <div className="tabs" role="group" aria-label="Matches and plans view">{['Upcoming', 'Connections'].map(name => <button key={name} type="button" aria-pressed={tab === name} className={tab === name ? 'active' : ''} onClick={() => setTab(name)}>{name}</button>)}</div>}
       <PullToRefresh onRefresh={() => Promise.all([people.reload(), updates.reload()])} label="Refreshing activity"/>
       <ErrorMessage>{action.error}</ErrorMessage>
       {uncertain && !action.busy && <p role="status">The request response is unconfirmed. Refresh before another change.</p>}
@@ -73,7 +74,7 @@ export function Activity() {
         {people.value?.incoming.map((person) => (
           <div className="row between item" key={person.id}>
             <div className="row">
-              <PersonPhoto id={person.id} name={person.display_name} fallback={person.avatar_url} />
+              <PeerPhoto person={person}/>
               <b>{person.display_name}</b>
             </div>
             <div className="row wrap">
@@ -189,7 +190,6 @@ export function Activity() {
           </div>
         ))}
       </section>
-      {matches && tab === 'Past' && <section className="card plans-empty"><Icon name="Events"/><h3>Past plans</h3><p>Past-plan history isn’t available yet.</p><Link className="btn light" to="/events">Explore events</Link></section>}
     </div>
   );
 }

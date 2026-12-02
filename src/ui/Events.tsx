@@ -80,13 +80,9 @@ export function Events({ publicView = false }: { publicView?: boolean }) {
       {publicView && <p className="mini muted">Explore events. Get Pebble to find a group to go with.</p>}
       {category && <p id="event-filter-summary" className="event-filter-summary">Category: {categoryLabel(category)}</p>}
       {filtersOpen && <Modal variant="sheet" title="Filter events" close={() => setFiltersOpen(false)}>
-        <label htmlFor="event-category-filter">Category</label>
-        <select id="event-category-filter" value={category} onChange={event => selectCategory(event.target.value)}>
-          <option value="">All events</option>
-          {categories.map(item => <option key={item} value={item}>{categoryLabel(item)}</option>)}
-        </select>
-        <div className="event-filter-actions">
-          <ActionButton secondary disabled={!category} onClick={() => selectCategory('')}>Reset filters</ActionButton>
+        <div role="group" aria-label="Category" className="event-category-options">
+          {['', ...categories].map(item => <button type="button" key={item} className={`chip ${category === item ? 'selected' : ''}`}
+            aria-pressed={category === item} onClick={() => selectCategory(item)}>{item ? categoryLabel(item) : 'All events'}</button>)}
         </div>
       </Modal>}
       <ResourceState

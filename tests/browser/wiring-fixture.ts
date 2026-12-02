@@ -411,6 +411,10 @@ export async function wiringFixture(
       { id: user, display_name: "Sam", avatar_url: null, last_read_seq: 0 },
       { id: peer, display_name: options.peerDisplayName ?? "Taylor", avatar_url: null, last_read_seq: 0 },
     ];
+    if (path === "/api/conversations" && url.searchParams.has('q')) {
+      const text = participants.filter(person => person.id !== user).map(person => person.display_name).join(' ') + ' ' + (messages.at(-1)?.body ?? '');
+      if (!text.toLowerCase().includes(url.searchParams.get('q')!.toLowerCase())) return reply({conversations: [], hasMore: false});
+    }
     if (path === "/api/conversations")
       return reply({
         conversations: [

@@ -128,6 +128,9 @@ test('Dating can be paused inside preferences and an uncertain pause requires a 
   await preferences.getByRole('button', { name: 'Pause Dating to edit', exact: true }).click()
   await expect(preferences.getByRole('slider', { name: 'Distance', exact: true })).toBeEnabled()
   await expect(page).toHaveURL(/matchmaking\?mode=dating&preferences=true/)
+  await preferences.getByRole('button', { name: 'Save and resume Dating' }).click()
+  await expect(preferences).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Pause Dating', exact: true })).toBeVisible()
 })
 
 test('Activity opened from Messages links back to Messages', async ({ page }) => {

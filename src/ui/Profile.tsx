@@ -63,7 +63,7 @@ export function Interests({
   const [custom, setCustom] = useState("");
   return (
     <fieldset>
-      <legend className={compact ? 'sr-only' : undefined}>Interests · choose at least one from the list or your own</legend>
+      <legend className={compact ? 'sr-only' : undefined}>Interests · choose 1–{interestLimit}{!compact && <small aria-live="polite"> · {value.length} selected</small>}</legend>
       <div className="interest-chips">
         {[...new Set([...suggestions, ...value])].map((label) => (
           <button

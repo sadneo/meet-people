@@ -9,6 +9,14 @@ export async function mockMatchingSession(page: Page, signedIn = true, signOutFa
     let failures = ${signOutFailures};
     const listeners = new Set();
     export const supabase = {
+      rpc(name, args) {
+        return { abortSignal: async signal => {
+          if (signal.aborted) return {data: null, error: {message: 'aborted'}};
+          if (name === 'default_matching_area') return {data: window.__testDefaultAreas?.[args.mode_in] ?? null, error: null};
+          if (name === 'messaging_peer_profile') return {data: {bio: 'I enjoy coffee walks.', interests: ['Coffee']}, error: null};
+          throw new Error('Unexpected fixture RPC: ' + name);
+        }};
+      },
       channel(topic, options) {
         if (topic !== 'messaging:' + session?.user.id || options?.config?.private !== true) throw new Error('Expected private owner messaging channel');
         let broadcast, typing, status;

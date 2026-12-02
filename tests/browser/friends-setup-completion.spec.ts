@@ -88,3 +88,18 @@ for (const failure of ['expired', 'unavailable'] as const) test(`Done waits for 
   expect(checks).toBeGreaterThanOrEqual(2);
   expect(fixture.calls.filter(call => call.method === 'PUT')).toHaveLength(0);
 });
+
+test('Friends starts with the saved Dating area and allows a different selection', async ({ page }) => {
+  await wiringFixture(page)
+  await page.addInitScript(ref => Object.assign(window, {__testDefaultAreas: {
+    friends: {source: 'temporary', areaLabel: 'Port Jefferson', resolvedLocationRef: ref}
+  }}), locationId)
+  await mockLocationPicker(page)
+  await page.goto('/matchmaking?mode=friends&preferences=true')
+  const dialog = page.getByRole('dialog', {name: 'Friends preferences'})
+  await dialog.getByRole('button', {name: 'Search area Port Jefferson'}).click()
+  await page.getByRole('combobox', {name: 'Search city or neighborhood'}).fill('Brooklyn')
+  await page.getByRole('button', {name: 'Brooklyn, NY', exact: true}).click()
+  await page.getByRole('button', {name: 'Set search area'}).click()
+  await expect(dialog.getByRole('button', {name: 'Search area Brooklyn, NY'})).toBeVisible()
+})

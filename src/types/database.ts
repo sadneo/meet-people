@@ -1307,6 +1307,7 @@ export type Database = {
         Returns: boolean
       }
       dating_targets: { Args: { p: Json }; Returns: Json }
+      default_matching_area: { Args: { mode_in: string }; Returns: Json }
       detailed_settings_masters: { Args: { value_in: Json }; Returns: Json }
       edit_profile_photo_gallery: { Args: { edit_in: Json }; Returns: Json }
       effective_detailed_settings: {
@@ -1382,6 +1383,10 @@ export type Database = {
       get_dating_preferences: { Args: never; Returns: Json }
       get_dating_runtime: { Args: never; Returns: Json }
       get_dating_scoring_pool: {
+        Args: { actor_in: string; excluded_in: Json }
+        Returns: Json
+      }
+      get_dating_scoring_pool_v2: {
         Args: { actor_in: string; excluded_in: Json }
         Returns: Json
       }
@@ -1638,6 +1643,7 @@ export type Database = {
         Args: { p_conversation_id: string }
         Returns: Json
       }
+      messaging_peer_profile: { Args: { peer_in: string }; Returns: Json }
       messaging_send: {
         Args: {
           p_body: string
@@ -1853,6 +1859,10 @@ export type Database = {
           profile_id: string
           username: string
         }[]
+      }
+      search_social_inbox: {
+        Args: { page_in: number; query_in: string }
+        Returns: Json
       }
       set_dating_enabled: { Args: { change_in: Json }; Returns: Json }
       set_profile_photo_caption: { Args: { caption_in: Json }; Returns: Json }

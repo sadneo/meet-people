@@ -98,3 +98,12 @@ test('reading Terms keeps a verified password reset form open', async ({ page })
   await expect(page.getByRole('heading', { name: 'Set a new password' })).toBeVisible()
   await expect(password).toHaveValue('New-reset-draft-1!')
 })
+
+test('a rejected sign-in reports a credential error for a short existing password', async ({page}) => {
+  await wiringFixture(page, {guest: true})
+  await page.goto('/login')
+  await page.getByLabel('Email', {exact: true}).fill('existing@example.test')
+  await page.getByLabel('Password', {exact: true}).fill('abc')
+  await page.getByRole('button', {name:'Sign in', exact: true}).click()
+  await expect(page.getByRole('alert')).toContainText('Could not sign in.')
+})

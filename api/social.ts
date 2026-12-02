@@ -83,8 +83,8 @@ export function createSocialRouter(transport: UserContextTransport | null, kind:
     })
     router.get('/activity', async (request, response) => { body(request); noQuery(request); response.json(await result(actor(response).socialActivity, MessagingActivitySchema)) })
     router.get('/', async (request, response) => {
-      body(request); const values = query(request, z.object({ page: page.optional() }).strict()) as { page?: number }, call = actor(response).socialInbox
-      response.json(await result(call && (() => call(values.page ?? 1)), ConversationsSchema))
+      body(request); const values = query(request, z.object({ page: page.optional(), q: z.string().trim().min(1).max(120).optional() }).strict()) as { page?: number; q?: string }, call = actor(response).socialInbox
+      response.json(await result(call && (() => call(values.page ?? 1, values.q)), ConversationsSchema))
     })
     router.get('/:conversationId/messages', async (request, response) => {
       body(request); const conversation = id(request.params.conversationId)

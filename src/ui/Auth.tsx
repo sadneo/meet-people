@@ -147,13 +147,11 @@ export function Auth({
         if (alive.current) setSent({ kind: "recovery", email });
         return;
       }
-      if (
-        !validPassword(password) ||
-        ((register || reset) && password !== confirm)
-      )
-        throw new Error(
-          "Use 8–128 characters and make sure the passwords match.",
-        );
+      if ((register || reset) && !validPassword(password))
+        throw new Error('Use a password with 8–128 characters.');
+      if ((register || reset) && password !== confirm)
+        throw new Error('The passwords don’t match.');
+      if (!password) throw new Error('Enter your password.');
       if (reset) {
         const result = await supabase.auth.updateUser({ password });
         if (result.error)
@@ -267,8 +265,8 @@ export function Auth({
                     register || reset ? "new-password" : "current-password"
                   }
                   required
-                  minLength={8}
-                  maxLength={128}
+                  minLength={register || reset ? 8 : undefined}
+                  maxLength={register || reset ? 128 : undefined}
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                 />

@@ -6,6 +6,7 @@ import { ScoringIntervalsSchema, continuousAvailabilityScore, reciprocalDistance
 const signals = z.object({
   interests: z.array(z.string().min(1).max(120)).max(30),
   intention: z.enum(['', 'Long-term relationship', 'Long-term, open to short', 'Short-term, open to long', 'Something casual', 'Still figuring it out']),
+  style: z.enum(['', 'Monogamy', 'Non-monogamy', 'Exploring my relationship style']).optional(),
   intervals: ScoringIntervalsSchema,
 }).strict()
 export const DatingScoringPoolSchema = z.object({
@@ -51,6 +52,9 @@ export function rankDatingPool(raw: unknown) {
     }
     const score = (Object.keys(components) as (keyof typeof components)[])
       .reduce((total, key) => total + components[key] * datingConfig.weights[key], 0)
-    return { id: candidate.id, score, components, version: datingConfig.version }
+    // Style nudges otherwise comparable recommendations. Every eligible style stays in the pool.
+    const prefersStyle = pool.viewer.style === 'Monogamy' || pool.viewer.style === 'Non-monogamy'
+    const rankedScore = prefersStyle && candidate.style === pool.viewer.style ? score + (1 - score) * 0.05 : score
+    return { id: candidate.id, score: rankedScore, components, version: datingConfig.version }
   }).sort((a, b) => b.score - a.score || a.id.localeCompare(b.id, 'en'))
 }

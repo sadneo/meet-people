@@ -36,6 +36,8 @@ assert.deepEqual(pending, [
   '20261125000000_usage_dashboard.sql',
   '20261125000100_usage_my_stats.sql',
   '20261128000000_conversation_event_picks.sql',
+  '20261202000000_mobile_matching_feedback.sql',
+  '20261202010000_search_conversations.sql',
 ], 'Production baseline changed; review the rehearsal before executing.')
 const container = `pebble-production-rehearsal-${process.pid}`
 const docker = args => containerSync(args)
