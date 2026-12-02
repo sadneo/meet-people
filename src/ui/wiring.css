@@ -1331,7 +1331,7 @@ body:has(.development-navigator) .sky-garden-main > div { min-height: 100%; }
   * { scrollbar-width: none; }
   *::-webkit-scrollbar { display: none; width: 0; height: 0; }
   .shell > main:has(> .live-profile, > .settings-page, > .activity-page) { padding-top: 24px; }
-  .live-profile .profile-editor { padding-bottom: 84px; }
+  .live-profile .profile-editor:has(> .profile-save-bar) { padding-bottom: 84px; }
   .live-profile .profile-save-bar { position: fixed; left: 20px; right: 20px; bottom: calc(84px + env(safe-area-inset-bottom)); margin: 0; padding: 14px 0 3px; z-index: 35; }
   .live-profile .profile-save-bar .btn { min-width: 0; flex: 1; }
   .live-profile .profile-save-bar .btn:not(.light) { flex: 1.5; }
