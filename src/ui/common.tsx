@@ -89,7 +89,6 @@ export function Icon({ name }: { name: string }) {
     ChevronUp: <path d="m6 15 6-6 6 6" />,
     ChevronDown: <path d="m6 9 6 6 6-6" />,
     Edit: <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4ZM13.5 6.5l4 4" />,
-    Food: <><path d="M3 11h18a9 9 0 0 1-18 0ZM8 21h8M8 3v4m4-5v5m4-4v4" /></>,
     External: <path d="M7 17 17 7M7 7h10v10" />,
     Back: <path d="m15 18-6-6 6-6" />,
     ChevronRight: <path d="m9 6 6 6-6 6" />,

@@ -22,11 +22,9 @@
   text-decoration: none;
   color: #66594e;
 }
-/* Keep the original mode accents, including when switching back from Food. */
 .discover-modes .ui-icon { width: 16px; height: 16px; flex: none; stroke-width: 1.8; }
 .discover-modes [data-mode="Friends"] .ui-icon { color: #a77c43; }
 .discover-modes [data-mode="Dating"] .ui-icon { color: #b56e83; }
-.discover-modes [data-mode="Food"] .ui-icon { color: #54745b; }
 .discover-modes [data-mode="Friends"][aria-pressed="true"] .ui-icon { color: #f2cf91; }
 .discover-modes [data-mode="Dating"][aria-pressed="true"] .ui-icon { color: #f4b9cb; }
 .discover-modes [aria-current="page"] .ui-icon { color: #e1efdf; }
@@ -36,7 +34,6 @@
 .discover-modes > [data-mode="Dating"][aria-pressed="true"] { background: #64444d; }
 .discover-modes > [aria-current="page"] { background: #365b46; color: #fffdf9; cursor: default; }
 .discover-modes > :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
-.food-page > .discover-modes { margin-bottom: 16px; }
 @media (max-width: 460px) {
   .discover-modes > :is(button, a) { padding-inline: 7px; }
   .discovery-page .discovertools { gap: 6px; }

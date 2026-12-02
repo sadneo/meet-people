@@ -151,8 +151,9 @@ test('event details use the demo header, cover and full-height mobile surface', 
   await expect(page.locator('.event-detail-header h1')).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeHidden();
   const image = (await page.locator('.event-cover').boundingBox())!;
-  expect(image.x).toBe(24);
-  expect(image.height).toBe(180);
+  expect(image.x).toBe(0);
+  expect(image.width).toBe(390);
+  expect(image.height).toBe(280);
   await page.getByRole('link', { name: 'Close event', exact: true }).click();
   await expect(page).toHaveURL(/\/events$/);
 });

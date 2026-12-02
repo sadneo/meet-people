@@ -31,7 +31,6 @@ Existing colors, icons, navigation and mobile layout remain the visual reference
 | Find a group | Missing setup opens directly after Find a group, avoiding another setup-entry tap. A completed area is rechecked without Finish setup. Availability and timezone edit together in place. Queue enrollment and roster acceptance stay explicit. |
 | Inbox and chat | Conversation rows already open chat directly; sending and explicit retries stay in chat. Header opens members directly. Connection removal and group leave retain confirmations. |
 | Requests and Activity | Acceptance opens the confirmed conversation on both surfaces. Opening an event-group notification also marks it read; manual marking remains available. Decline already takes one action. |
-| Food | Dates, locations, meals and search already apply immediately. Dish details open a sheet and return to the same menu. No extra save or navigation is added. |
 | Garden | Friend islands open Friends discovery directly, removing their introduction sheet. Build already purchases/places directly; dragging, undo, reward claims and history stay in place. Reset retains confirmation. |
 | Settings, permissions and safety | Settings switches already save immediately. Current location requests OS permission and enables the account setting from that action. Reports retain one explicit submission; blocking, account deletion and other destructive actions retain deliberate confirmation. |
 | Public website and policies | Event cards and installation links are already direct. Policy views retain working return navigation; no account actions or sample success states are introduced. |
@@ -56,7 +55,6 @@ reference exists; Profile home does not stand in for an unconfirmed search area.
 | `/onboarding` | One mobile form for display name, chosen username and private birthday. A confirmed adult profile can enter Pebble. |
 | `/home`, `/community` | Integrated pixel-art Garden; account-backed inventory, placement, Random Pebble unlocks and capped earning rewards; weekly scene history stays device-local |
 | `/matchmaking` | Passive Friends/Dating recommendations, consent and search preferences |
-| `/matchmaking/food` | Food menus accessible by direct link; campus-date picker, dining location and meal choices, dish search and published ingredient/nutrition details. Authenticated reads of imported campus and hospital snapshots; no sample dishes or inferred opening hours. |
 | `/events`, `/events/:id` | API listings and event group queue/proposals |
 | Web `/explore`, `/explore/:id` | Public event reads; installation link for group participation |
 | `/messages`, `/messages/chat?conversation=…` | Saved inbox, history, read state and idempotent sends |
