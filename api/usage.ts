@@ -118,7 +118,10 @@ export function createUsageRouter(client: SupabaseClient | null, adminIds: strin
     await signedIn(true)(request, response, () => {
       const id = String(response.locals.userId ?? '').toLowerCase()
       // Fail closed: with no allowlist configured nobody is an admin.
-      if (!admins.size || !admins.has(id)) { response.status(403).json({ error: 'This account does not have dashboard access.' }); return }
+      if (!admins.size || !admins.has(id)) {
+        console.warn('dashboard 403', { adminCount: admins.size, callerId: id })
+        response.status(403).json({ error: 'This account does not have dashboard access.' }); return
+      }
       next()
     })
   }
