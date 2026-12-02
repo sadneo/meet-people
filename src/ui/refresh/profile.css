@@ -1,0 +1,46 @@
+/* Profile: a centred identity, a real photo grid and grouped settings rows. */
+:root main .live-profile .profile-summary { flex-direction: column; align-items: center; gap: 10px; margin: 16px 0; text-align: center; }
+:root main .live-profile .profile-summary > .profile-completion { width: 112px; height: 112px; margin: 0; }
+:root main .live-profile .profile-summary > .profile-completion .large-avatar { width: 98px; height: 98px; }
+:root main .live-profile .profile-summary h3 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -.6px; }
+:root main .live-profile .profile-summary p { margin: 2px 0 0; font-size: 15px; }
+:root main .live-profile .profile-summary > .profile-edit-button { margin: 2px 0 0; }
+:root main .profile-finish { padding: 18px; border: 0; border-radius: var(--radius-lg); background: var(--primary-soft); }
+:root main .photo-gallery-inline .gallery-thumbnail { border-radius: 18px; box-shadow: var(--shadow-card); }
+:root main .profile-photos-section h3 { font-size: 18px; font-weight: 800; }
+:root main .gallery-main-badge { border-radius: var(--pill); padding: 4px 9px; }
+
+:root main .account-group { overflow: hidden; }
+:root main .account-group .account-row { min-height: 70px; padding: 14px 16px; }
+:root main .account-row b { font-size: 15px; font-weight: 700; }
+:root main .account-row small { font-size: 13px; line-height: 1.4; }
+:root main .account-row-icon { width: 42px; height: 42px; border-radius: 14px; background: var(--primary-soft); color: var(--green); }
+:root main .settings-profile-summary { gap: 16px; padding: 18px; margin: 0 0 18px; border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-card); }
+:root main .settings-profile-summary > :is(.portrait, .initial-avatar) { width: 64px; height: 64px; }
+:root main .settings-profile-summary b { font-family: var(--font-display); font-size: 20px; font-weight: 800; }
+:root main .account-logout { display: flex; align-items: center; justify-content: center; min-height: 52px; margin-top: 18px; border-radius: var(--pill); background: var(--surface); box-shadow: var(--shadow-card); color: var(--green); font-weight: 700; text-decoration: none; }
+:root main .account-panel { padding: 20px 18px; }
+:root main .account-panel h3 { font-size: 17px; font-weight: 800; }
+
+/* Editor */
+:root main .live-profile .account-edit-fields { padding: 20px 18px; border: 0; border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-card); }
+:root main .profile-editor .account-edit-fields > * { border-radius: var(--radius-lg); }
+:root main .profile-editor .account-section-label { font-size: 17px; font-weight: 800; }
+:root main .interest-order li { border-radius: var(--radius-md); }
+:root main .interest-order .round { box-shadow: none; background: var(--surface-soft); }
+:root main .profile-save-bar { background: #fffffff0; backdrop-filter: blur(16px); box-shadow: 0 -8px 24px #49342114; }
+:root main .profile-save-bar .btn { flex: 1; }
+:root #root .account-segments { display: flex; }
+:root #root .account-segments > button { flex: 1 1 0; width: auto; min-width: 0; margin: 0; }
+
+/* Room to scroll the last rows clear of the tab bar. */
+:root main .live-profile:not(:has(.profile-editor)) { padding-bottom: 48px; }
+
+/* Preview reads like the Discover card it stands for. */
+:root .own-preview-card { overflow: visible; background: transparent; box-shadow: none; }
+:root .own-preview-card .own-preview-photo { overflow: hidden; border-radius: 28px; box-shadow: var(--shadow-float); }
+:root .own-preview-card .own-preview-body { gap: 12px; padding: 12px 0 0; }
+:root .own-preview-card .own-preview-body > :is(section:not(.prompt-cards), p) { padding: 20px; border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-card); }
+:root .own-preview-card .own-preview-body h3 { margin: 0 0 10px; font-size: 14px; font-weight: 700; color: var(--muted); letter-spacing: 0; }
+:root .own-preview-card .phototext h2 { font-size: 34px; font-weight: 800; letter-spacing: -1px; }
+:root .account-modal .own-preview-card .own-preview-body > :is(section:not(.prompt-cards), p) { background: var(--cream); box-shadow: none; }

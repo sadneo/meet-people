@@ -24,7 +24,7 @@ for (const width of [320, 390, 630]) {
     await requestFixture(page)
     await page.goto('/messages/requests')
     await expect(page.getByRole('heading', { name: 'Requests', exact: true })).toBeVisible()
-    await expect(page.locator('.requests-page')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+    await expect(page.locator('.requests-page')).toHaveCSS('background-color', 'rgb(250, 246, 241)')
     await expect(page.getByRole('navigation', { name: 'Main navigation' })).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'Taylor', exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Accept', exact: true })).toHaveCSS('background-color', 'rgb(157, 80, 61)')

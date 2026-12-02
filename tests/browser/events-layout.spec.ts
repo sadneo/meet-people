@@ -10,7 +10,7 @@ for (const width of [320, 390, 630]) {
     await expect(page.getByRole('heading', { name: 'Events', exact: true })).toHaveCSS('color', 'rgb(40, 86, 64)')
     const card = page.locator('.event-card').first()
     await expect(card).toBeVisible()
-    await expect(card).toHaveCSS('background-color', 'rgb(240, 233, 223)')
+    await expect(card).toHaveCSS('background-color', 'rgb(255, 255, 255)')
     await expect(card.locator('.event-cta')).toHaveText('See event & people')
     await expect(card.locator('.event-company')).toContainText('looking for company')
     await expect(page.getByRole('group', { name: 'Event categories' })).toHaveCount(0)

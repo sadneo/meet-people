@@ -45,22 +45,41 @@ decorative with one status per region. Reduced motion stops decorative animation
 
 ## Visual direction
 
-Keep the alternate frontend’s quiet, warm composition and floating pixel garden.
-Use its existing tokens, rounded forms, profile cards and restrained navigation.
-Do not add another theme or CSS framework.
+Keep the quiet, warm composition and floating pixel garden. The mobile app's
+visual layer lives in `src/ui/refresh/` and is loaded last by
+`src/mobile/main.tsx`; the public web landing page does not use it. Layout and
+behaviour stay in the earlier sheets. Do not add another theme or CSS framework.
 
 | Token | Value | Purpose |
 | --- | --- | --- |
-| `--cream` | `#faf7f2` | Page canvas |
-| `--ink` | `#302b28` | Main text |
-| `--green` | `#9d503d` | Existing primary action token |
-| `--line` | Existing alternate stylesheet value | Form and panel boundaries |
-| `--muted` | Existing alternate stylesheet value | Supporting text |
+| `--cream` | `#faf6f1` | Page canvas |
+| `--surface` | `#fff` | Cards, fields, bars and sheets |
+| `--surface-soft` | `#f2ebe3` | Segmented tracks and quiet fills |
+| `--ink` | `#2a2421` | Main text |
+| `--muted` | `#6f645b` | Supporting text |
+| `--green` | `#9d503d` | Primary action token (terracotta) |
+| `--primary-soft` | `#f7e6de` | Selected tab pill, request and finish cards |
+| `--forest` | `#1f5a3f` | Events actions and shared interests |
+| `--rose` | `#a8455f` | Dating mode and Dating decisions |
+| `--line` | `#ebe2d8` | Field and divider boundaries |
 
-Retain the DM Sans / Manrope declarations with readable system fallbacks. Actions
-have rounded ends; form controls and panels reuse `style.css` and `account-ui.css`.
-`wiring.css` adapts these components to React, service states and real form fields.
-Raster artwork stays crisp and keeps its original aspect ratio.
+Manrope sets headings and DM Sans sets body text. Both are bundled with the
+mobile app through `@fontsource-variable`, with system fallbacks. Destination
+titles share one 30px heavy style.
+
+Surfaces are borderless cards with a soft shadow and 22px corners. Actions are
+pills at least 48px tall (44px for small actions): filled for the primary
+action, white with a hairline for secondary ones. Fields are 52px with 16px
+corners and a terracotta focus ring. Selected chips are filled; segmented
+controls are a soft track with a white thumb. Raster artwork stays crisp and
+keeps its original aspect ratio; the Garden island also greets signed-out
+screens when the display is tall enough.
+
+Discover puts the title and search area on one row and the mode switch with
+Filters and Activity (icons with accessible names) on the next. The photo fills
+the screen above the decision buttons, and profile details follow as separate
+cards, which Preview matches. Bottom tabs mark the current destination with a
+pill behind its icon.
 
 ## Navigation and layout
 

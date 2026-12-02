@@ -1,0 +1,61 @@
+/* Discover: a two-row header, a tall photo and profile details as stacked cards. */
+@media (max-width: 800px) {
+  :root .shell > main:has(> .discovery-page) { padding: 18px 20px 24px; }
+  :root .discovery-page { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'title area area' 'modes modes tools'; column-gap: 10px; row-gap: 12px; align-content: start; }
+  :root .discovery-page > * { grid-column: 1 / -1; min-width: 0; margin-block: 0; }
+  :root .discovery-page > :is(.discoverhead, .discovertools) { display: contents; }
+  :root .discovery-page .discoverhead > h2 { grid-area: title; align-self: center; }
+  :root .discovery-page .discover-tool-row { grid-area: tools; justify-self: end; align-self: center; flex-wrap: nowrap; gap: 8px; margin: 0; }
+  :root .discovery-page .discovertools > .discover-modes { grid-area: modes; justify-self: start; align-self: center; margin: 0; }
+  :root .discovery-page .area-link { grid-area: area; justify-self: end; align-self: center; min-width: 0; max-width: 100%; min-height: 44px; }
+  :root .discovery-page .discover-tool { min-width: 44px; }
+  :root .discovery-page .discover-tool-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+:root .discovery-page .discover-tool-icon { border: 0; background: var(--surface); box-shadow: var(--shadow-card); }
+:root .discovery-page .area-link { border: 0; background: var(--surface); box-shadow: var(--shadow-card); font-weight: 700; }
+:root .discovery-page .area-link.needs-area { border: 0; background: var(--primary-soft); color: var(--primary-strong); }
+
+/* Mode switch, shared by Discover and the profile preview. */
+:root main .discover-modes { gap: 0; padding: 4px; border-radius: var(--pill); background: var(--surface-soft); }
+:root main .discover-modes > :is(button, a) { border-radius: var(--pill); padding-inline: 14px; font-size: 14px; font-weight: 700; }
+@media (max-width: 380px) { :root main .discover-modes > :is(button, a) { padding-inline: 9px; font-size: 13px; } }
+:root main .discover-modes > [aria-pressed=true] { background: #4c4536; }
+:root main .discover-modes > [data-mode=Dating][aria-pressed=true] { background: var(--rose); }
+
+:root main .dating-card.card { padding-inline: 0; border: 0; background: transparent; box-shadow: none; }
+:root .discovery-profile .discovery-photo { border-radius: 28px; box-shadow: var(--shadow-float); }
+:root .discovery-photo .phototext h2 { font-size: 34px; font-weight: 800; letter-spacing: -1px; }
+:root .discovery-photo .phototext p { font-size: 15px; font-weight: 500; }
+:root .discovery-photo .photo-caption { border-radius: var(--pill); background: #fffffff0; font-weight: 700; }
+:root .discovery-photo button.photo-more { background: #2a242173; color: #fff; box-shadow: none; backdrop-filter: blur(8px); }
+
+:root .discovery-profile .dating-profile-body { display: grid; gap: 12px; padding: 12px 0 0; margin: 0; }
+:root .discovery-profile .dating-profile-body > section:not(.prompt-cards) { margin: 0; padding: 20px; border: 0; border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-card); }
+:root .discovery-profile .dating-profile-body h3 { margin: 0 0 10px; font-size: 14px; font-weight: 700; color: var(--muted); letter-spacing: 0; }
+:root .discovery-profile .dating-profile-body p { margin: 0; font-size: 17px; line-height: 1.55; color: var(--ink); }
+:root main .prompt-cards { gap: 12px; padding: 0; margin: 0; border: 0; }
+:root main .prompt-card { padding: 22px 20px; border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-card); }
+:root main .prompt-card figcaption { color: var(--muted); font-size: 14px; }
+:root main .prompt-card blockquote { margin-top: 8px; font-family: var(--font-display); font-size: 22px; font-weight: 800; line-height: 1.32; letter-spacing: -.5px; }
+:root .discovery-profile .dating-section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+:root .discovery-profile .dating-section-heading > span { color: var(--forest); font-size: 13px; font-weight: 700; }
+:root main .dating-interest { min-height: 40px; padding: 8px 15px; border: 1px solid var(--line); border-radius: var(--pill); background: var(--surface); font-size: 14px; font-weight: 600; }
+:root main button.dating-interest { min-height: 44px; font-weight: 600; }
+:root main .dating-interest.in-common { border-color: transparent; background: var(--forest-soft); color: var(--forest); }
+:root .discovery-profile .dating-facts p { font-size: 17px; font-weight: 700; }
+
+/* Decisions: white pass, coloured connect, on a soft fade so text never collides. */
+:root .shell .discovery-profile .dating-card .dating-actions .photo-action { border: 0; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-float); }
+:root .shell .discovery-profile .dating-card .dating-actions .photo-action:not(.undo) { width: 68px; height: 68px; }
+:root .shell .discovery-profile .dating-card .dating-actions .photo-action.undo { width: 52px; height: 52px; color: var(--muted); }
+:root .shell .discovery-profile .dating-card .dating-actions .photo-action.primary { background: var(--green); color: #fff; }
+:root .shell .discovery-profile.dating-profile .dating-card .dating-actions .photo-action.primary { background: var(--rose); }
+:root .shell .discovery-profile .dating-card .dating-actions .photo-action:disabled { opacity: .5; box-shadow: none; }
+@media (max-width: 800px) {
+  :root .shell .discovery-page .discovery-profile .dating-card { padding-bottom: 112px; }
+  :root .shell .discovery-page .discovery-profile .dating-card .dating-actions {
+    bottom: calc(76px + env(safe-area-inset-bottom)); left: 0; right: 0; max-width: none; gap: 22px; padding: 14px 0;
+    background: linear-gradient(0deg, var(--cream) 86%, #faf6f100);
+  }
+  :root .shell .discovery-page .discovery-profile .dating-card .discovery-photo { height: clamp(220px, calc(100dvh - 302px - env(safe-area-inset-bottom)), 650px); }
+}

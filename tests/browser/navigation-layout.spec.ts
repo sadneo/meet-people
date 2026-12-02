@@ -10,9 +10,9 @@ for (const width of [320, 390, 800]) {
     const visibleLinks = navigation.locator(':scope > a:visible')
     await expect(visibleLinks).toHaveText(['Garden', 'Events', 'Discover', 'Messages', 'Profile'])
     await expect(visibleLinks.nth(2)).toHaveAttribute('aria-current', 'page')
-    await expect(navigation).toHaveCSS('background-color', 'rgb(255, 253, 249)')
-    await expect(visibleLinks.nth(2)).toHaveCSS('background-color', 'rgb(237, 223, 209)')
-    await expect(visibleLinks.nth(2)).toHaveCSS('color', 'rgb(133, 69, 47)')
+    await expect(navigation).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.96)')
+    await expect(visibleLinks.nth(2).locator('.ui-icon')).toHaveCSS('background-color', 'rgb(247, 230, 222)')
+    await expect(visibleLinks.nth(2)).toHaveCSS('color', 'rgb(130, 63, 46)')
   })
 }
 

@@ -13,7 +13,7 @@ for (const width of [320, 390, 590]) {
     const strip = profile.locator('.dating-actions')
     await expect(strip).toHaveCSS('position', 'fixed')
     await expect(profile.getByRole('button', { name: 'Undo skip' })).toBeDisabled()
-    await expect(profile.getByRole('button', { name: 'Connect', exact: true })).toHaveCSS('background-color', 'rgb(183, 126, 96)')
+    await expect(profile.getByRole('button', { name: 'Connect', exact: true })).toHaveCSS('background-color', 'rgb(157, 80, 61)')
     const before = (await strip.boundingBox())!
     await profile.locator('.dating-interest-list').scrollIntoViewIfNeeded()
     const after = (await strip.boundingBox())!
