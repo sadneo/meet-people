@@ -618,7 +618,7 @@ function DatingForm({
         {view === 'setup' && submitLabel && <p className="account-note">Your profile will appear in Dating. You can pause from Discover anytime.</p>}
         {view !== 'profile' && <><ErrorMessage>{validation}</ErrorMessage><button className="btn" disabled={saving}>{saving ? 'Saving…' : submitLabel ?? (view === 'setup' ? 'Continue' : 'Save Dating preferences')}</button></>}
       </fieldset>
-      {view === 'profile' && <div className="profile-save-bar"><button type="button" className="btn light" disabled={saving} onClick={cancel}>Cancel</button><button className="btn" disabled={disabled}>{saving ? 'Saving…' : 'Save changes'}</button></div>}
+      {view === 'profile' && <div className="dating-profile-actions"><button type="button" className="btn light" disabled={saving} onClick={cancel}>Cancel</button><button className="btn" disabled={disabled}>{saving ? 'Saving…' : 'Save changes'}</button></div>}
     </form>
   );
 }
