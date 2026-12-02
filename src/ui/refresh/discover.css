@@ -12,8 +12,8 @@
   :root .discovery-page .discover-tool-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 :root .discovery-page .discover-tool-icon { border: 0; background: var(--surface); box-shadow: var(--shadow-card); }
-:root .discovery-page .area-link { border: 0; background: var(--surface); box-shadow: var(--shadow-card); font-weight: 700; }
-:root .discovery-page .area-link.needs-area { border: 0; background: var(--primary-soft); color: var(--primary-strong); }
+:root .discovery-page .area-link { border: 1px solid var(--line); padding-inline: 12px; font-size: 14px; background: var(--surface); box-shadow: var(--shadow-card); font-weight: 700; }
+:root .discovery-page .area-link.needs-area { border: 1px solid currentColor; background: var(--primary-soft); color: var(--primary-strong); }
 
 /* Mode switch, shared by Discover and the profile preview. */
 :root main .discover-modes { gap: 0; padding: 4px; border-radius: var(--pill); background: var(--surface-soft); }

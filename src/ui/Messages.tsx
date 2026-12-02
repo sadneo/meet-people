@@ -29,7 +29,9 @@ import type { LiveEvent } from '../../shared/events';
 import type { EventPickReason } from '../../shared/event-picks';
 import { EventMessageCard, EventPickDetail, EventPicksBar } from './EventPicks';
 import { sharedEvents, useEventPickSend, useEventPicks } from './useEventPicks';
-import { useAction } from "./hooks";
+import { z } from 'zod';
+import { supabase } from '../supabase';
+import { useAction, useLoad } from "./hooks";
 import { haptic } from "./feedback";
 import { SwipeReveal } from "./SwipeReveal";
 import {
@@ -130,20 +132,19 @@ export function Messages() {
                 key={`${row.group ? 'group' : 'direct'}:${row.id}`}
                 action={!row.group && row.people[0] ? <SafetyActions id={row.people[0].id} name={row.title} /> : null}
               >
-              <Link
+              <div
                 className={`conversation-row contact-row ${selected === row.id ? "selected" : ""}`}
-                to={`/messages/chat?${row.group ? 'group' : 'conversation'}=${encodeURIComponent(row.id)}`}
               >
-                {row.people.length > 1 ? <span className="group-avatar">{row.people.slice(0, 2).map(person => <MemberPhoto key={person.id} person={person} />)}</span>
-                  : row.people[0] ? <MemberPhoto person={row.people[0]} /> : <Avatar name={row.title} />}
-                <span className="contact-copy">
+                {row.people.length > 1 ? <span className="group-avatar">{row.people.slice(0, 2).map(person => <PeerPhoto key={person.id} person={person} />)}</span>
+                  : row.people[0] ? <PeerPhoto person={row.people[0]} /> : <Avatar name={row.title} />}
+                <Link className="contact-copy" to={`/messages/chat?${row.group ? 'group' : 'conversation'}=${encodeURIComponent(row.id)}`}>
                   <span className="contact-top"><b>{row.title}</b><small><time dateTime={row.date}>{inboxTime(row.date)}</time></small></span>
                   <span className="contact-bottom"><span className={`contact-preview ${row.unread ? 'unread' : ''}`}>{row.preview}</span>
                     {row.unread > 0 && <span className="unread-count" aria-label={`${row.unread} unread messages`}>{row.unread}</span>}
                   </span>
                   {row.label && <span className={`connection-kind ${row.label === 'Dating' ? 'dating' : ''}`}>{row.label}</span>}
-                </span>
-              </Link>
+                </Link>
+              </div>
               </SwipeReveal>
             );
           })}
@@ -186,6 +187,33 @@ const named = <T extends { display_name: string }>(person: T): T => unavailable(
 function MemberPhoto({ person }: { person: { id: string; display_name: string; avatar_url?: string | null } }) {
   return unavailable(person) ? <Avatar name={person.display_name} /> : <PersonPhoto id={person.id} name={person.display_name} fallback={person.avatar_url} />
 }
+type Peer = { id: string; display_name: string; avatar_url?: string | null }
+const sharedProfile = z.object({ bio: z.string().nullable(), interests: z.array(z.string()) })
+function PeerPhoto({ person }: { person: Peer }) {
+  const [open, setOpen] = useState(false)
+  if (unavailable(person)) return <MemberPhoto person={person}/>
+  return <>
+    <button type="button" className="peer-photo" aria-label={`View ${person.display_name}’s profile`} onClick={() => setOpen(true)}><MemberPhoto person={person}/></button>
+    {open && <PeerProfile person={person} close={() => setOpen(false)}/>}
+  </>
+}
+function PeerProfile({ person, close }: { person: Peer; close: () => void }) {
+  const profile = useLoad(useCallback(async signal => {
+    if (!supabase) throw new Error('Profile unavailable.')
+    const {data, error} = await supabase.rpc('messaging_peer_profile', { peer_in: person.id }).abortSignal(signal)
+    if (error) throw new Error('This profile is unavailable.')
+    return sharedProfile.parse(data)
+  }, [person.id]))
+  return <Modal variant="sheet" title={person.display_name} close={close}>
+    <ResourceState loading={profile.loading} error={profile.error} reload={profile.reload}/>
+    {profile.value && <section className="message-peer-profile">
+      <PersonPhoto id={person.id} name={person.display_name} fallback={person.avatar_url} large/>
+      {profile.value.bio && <p>{profile.value.bio}</p>}
+      {!!profile.value.interests.length && <><h3>Interests</h3><div className="interest-chips">{profile.value.interests.map(label => <span className="chip" key={label}>{label}</span>)}</div></>}
+    </section>}
+  </Modal>
+}
+
 function Chat({ id, changed, isGroup=false, connectionLabel='', draftKey, typing }: { id: string; changed: () => void; isGroup?: boolean; connectionLabel?: string; draftKey: string; typing: TypingEvent[] }) {
   const [group,setGroup]=useState<ActiveGroup|null>(null)
   const [removeOpen, setRemoveOpen] = useState(false);
@@ -351,7 +379,7 @@ function Chat({ id, changed, isGroup=false, connectionLabel='', draftKey, typing
         <Link className="chat-back" to="/messages" aria-label="Back to conversations">
           <Icon name="Back" />
         </Link>
-        {others[0] && <MemberPhoto person={others[0]} />}
+        {others[0] && <PeerPhoto person={others[0]} />}
         <button className="chat-identity-button" type="button" aria-label="View conversation members" onClick={() => setPeopleOpen(true)}><h3>
           {group?.name || others.map((person) => person.display_name).join(", ") ||
             "Conversation"}
@@ -385,7 +413,7 @@ function Chat({ id, changed, isGroup=false, connectionLabel='', draftKey, typing
           </div>
         </details>
       </header>
-      {peopleOpen && <Modal variant="sheet" title={isGroup ? 'Group members' : 'Conversation members'} close={() => setPeopleOpen(false)}><div className="conversation-members">{history.value?.participants.map(named).map(person => <div className="row item" key={person.id}><MemberPhoto person={person}/><div><b>{person.id === current.session.user.id ? 'You' : person.display_name}</b></div>{person.id !== current.session.user.id && <SafetyActions id={person.id} name={person.display_name}/>}</div>)}</div></Modal>}
+      {peopleOpen && <Modal variant="sheet" title={isGroup ? 'Group members' : 'Conversation members'} close={() => setPeopleOpen(false)}><div className="conversation-members">{history.value?.participants.map(named).map(person => <div className="row item" key={person.id}>{person.id === current.session.user.id ? <MemberPhoto person={person}/> : <PeerPhoto person={person}/>}<div><b>{person.id === current.session.user.id ? 'You' : person.display_name}</b></div>{person.id !== current.session.user.id && <SafetyActions id={person.id} name={person.display_name}/>}</div>)}</div></Modal>}
       {removeOpen && others[0] && <Modal variant="sheet" title="Remove connection?" close={() => setRemoveOpen(false)}>
         <p>Remove your connection with {others[0].display_name}? This does not block the account or erase saved messages.</p>
         <ErrorMessage>{action.error}</ErrorMessage>

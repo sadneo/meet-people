@@ -87,3 +87,17 @@ test('an active peer named Unavailable account retains safety actions everywhere
   await page.getByRole('button', { name: 'View conversation members' }).click()
   await expect(page.getByRole('dialog').getByRole('button', { name: 'Block or report' })).toBeVisible()
 })
+
+test('tapping the portrait opens a shared profile from the inbox and conversation', async ({ page }) => {
+  await wiringFixture(page)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/messages')
+  for (const region of ['.live-inbox', '.chat-header']) {
+    await page.locator(region).getByRole('button', { name: 'View Taylor’s profile' }).click()
+    const profile = page.getByRole('dialog', { name: 'Taylor', exact: true })
+    await expect(profile.getByText('I enjoy coffee walks.')).toBeVisible()
+    await expect(profile.getByText('Coffee', { exact: true })).toBeVisible()
+    await profile.getByRole('button', { name: /close/i }).click()
+    if (region === '.live-inbox') await page.locator('.contact-copy').click()
+  }
+})

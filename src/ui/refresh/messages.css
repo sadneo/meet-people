@@ -50,3 +50,12 @@
 :root main .activity-page .item > .row.wrap { flex: 1 1 auto; justify-content: flex-end; }
 :root main .plans-page .pagehead > h2 { font-size: 24px; }
 :root main .activity-page .eyebrow { color: var(--green); }
+
+.peer-photo { display: inline-grid; place-items: center; padding: 0; border: 0; background: transparent; border-radius: 50%; cursor: pointer; flex: none; }
+.conversation-row > .peer-photo { width: 62px; height: 62px; }
+.conversation-row > .peer-photo > * { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.conversation-row .contact-copy { align-self: stretch; justify-content: center; color: inherit; text-decoration: none; }
+.message-peer-profile { display: grid; gap: 12px; overflow-wrap: anywhere; }
+.chat-header .peer-photo { min-width: 44px; min-height: 44px; }
+.messaging-page .group-avatar > .peer-photo { position: absolute; width: 33px; height: 33px; }
+.messaging-page .group-avatar > .peer-photo > * { inset: 0; }

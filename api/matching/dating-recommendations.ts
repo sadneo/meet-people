@@ -16,7 +16,7 @@ export function createDatingScoringTransport(url: string, serviceKey: string): D
   const client = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } })
   return {
     async pool(actorId, excludedIds) {
-      const { data, error } = await client.rpc('get_dating_scoring_pool', {
+      const { data, error } = await client.rpc('get_dating_scoring_pool_v2', {
         actor_in: z.uuid().parse(actorId), excluded_in: excludedIds,
       }).abortSignal(AbortSignal.timeout(5000)).retry(false)
       if (error?.code === 'DL409') throw new DatingEligibilityError()

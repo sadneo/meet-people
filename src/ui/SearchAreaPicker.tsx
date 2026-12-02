@@ -5,6 +5,7 @@ import type { FriendsPreferences } from '../../shared/friends-search-preferences
 import type { MapCenter, MapPreview, MapPreviewRequest } from '../../shared/location-picker'
 import type { SearchLocationReceipt } from '../../shared/search-locations'
 import { mountSearchMap, type SearchMap } from '../features/matchmaking/google-location-map'
+import { defaultSearchArea } from '../features/matchmaking/default-search-area'
 import { searchLocationClient } from '../features/matchmaking/search-location-client'
 import { ErrorMessage, Icon } from './common'
 import { useModalLayer } from './modal-layer'
@@ -21,15 +22,16 @@ export function LocationPicker(props: Props) {
     : null
   return <div className="search-area">
     <button ref={trigger} type="button" className="account-area search-area-button" disabled={props.disabled || !layer} onClick={() => setOpen(true)}>
-      <span><span className="search-area-label">Search area</span><span>{label || 'Choose an area'}</span></span><Icon name="ChevronRight"/>
+      <Icon name="Location"/><span className="search-area-copy"><span className="search-area-label">Search area</span><span>{label || 'Choose an area'}</span></span><Icon name="ChevronRight"/>
     </button>
     {open && layer?.host && createPortal(<SearchAreaSheet key={`${props.mode}:${binding.key}`} {...props} close={() => { setOpen(false); props.onClose?.() }}/>, layer.host)}
   </div>
 }
-function SearchAreaSheet({ mode, value, radiusMiles, disabled, save, close }: Props & { close: () => void }) {
+function SearchAreaSheet({ mode, value, radiusMiles, disabled, save, close, openInitially }: Props & { close: () => void }) {
   const current = useCurrent(), { activate } = useModalLayer()!
   const client = useMemo(() => searchLocationClient(current.session.access_token), [current.session.access_token])
   const [initial, setInitial] = useState<{ center: MapCenter; zoom: number; available: boolean } | null>(null)
+  const [defaultArea, setDefaultArea] = useState<Props['value'] | null>(null)
   const [ready, setReady] = useState(false), [error, setError] = useState(''), [query, setQuery] = useState('')
   const [suggestions, setSuggestions] = useState<{ placeId: string; label: string }[]>([])
   const [searching, setSearching] = useState(false), [locating, setLocating] = useState(false), [saving, setSaving] = useState(false)
@@ -54,20 +56,22 @@ function SearchAreaSheet({ mode, value, radiusMiles, disabled, save, close }: Pr
     void (async () => {
       const config = await client.mapConfig(controller.signal)
       let center = { latitude: 39.5, longitude: -98.35 }, zoom = 4
-      if (config.available && value.resolvedLocationRef) {
-        try { const saved = await client.mapSelection(mode, value.resolvedLocationRef, controller.signal); center = saved.center; zoom = 11; if (live) setLabel(saved.areaLabel) }
+      const fallback = config.available && openInitially && !value.resolvedLocationRef ? await defaultSearchArea(mode, controller.signal) : null
+      const reference = value.resolvedLocationRef ?? fallback?.resolvedLocationRef
+      if (config.available && reference) {
+        try { const saved = await client.mapSelection(mode, reference, controller.signal); center = saved.center; zoom = 11; if (live) { setLabel(saved.areaLabel); setDefaultArea(fallback) } }
         catch { if (live) { setLabel(''); setError('Your previous area could not be loaded. Search for an area to confirm it again.') } }
       }
       if (live) { setInitial({ center, zoom, available: config.available }); if (!config.available) setError('Map search is not configured yet.') }
     })().catch(() => { if (live) setError('Map search is unavailable. Try again.') })
     return () => { live = false; controller.abort() }
-  }, [client, mode, value.resolvedLocationRef, retry])
+  }, [client, mode, value.resolvedLocationRef, retry, openInitially])
 
   const resolve = useCallback(async (request: MapPreviewRequest, recenter = false) => {
     if (savingRef.current) return
     const generation = ++version.current
     operation.current?.abort(); const controller = new AbortController(); operation.current = controller
-    setPreview(null); setLocating(true); setError(''); issued.current = null
+    setDefaultArea(null); setPreview(null); setLocating(true); setError(''); issued.current = null
     try {
       const result = await client.preview(request, controller.signal)
       if (!alive.current || generation !== version.current) return
@@ -116,7 +120,7 @@ function SearchAreaSheet({ mode, value, radiusMiles, disabled, save, close }: Pr
   async function currentLocation() {
     if (locating || savingRef.current || current.busy || !current.available) return
     const generation = ++version.current; operation.current?.abort(); if (moveTimer.current) clearTimeout(moveTimer.current)
-    setPreview(null); setLocating(true); setError(''); setQuery('')
+    setDefaultArea(null); setPreview(null); setLocating(true); setError(''); setQuery('')
     try {
       const position = await requestDeviceLocation(async () => {
         if (!alive.current || generation !== version.current) throw new Error('Location request cancelled.')
@@ -133,10 +137,15 @@ function SearchAreaSheet({ mode, value, radiusMiles, disabled, save, close }: Pr
     }
   }
   async function confirm() {
-    if (!preview || disabled || savingRef.current) return
-    if (Date.parse(preview.expiresAt) <= Date.now() && !issued.current) { setPreview(null); setError('This preview expired. Move the map or choose the area again.'); return }
+    if ((!preview && !defaultArea) || disabled || savingRef.current) return
+    if (preview && Date.parse(preview.expiresAt) <= Date.now() && !issued.current) { setPreview(null); setError('This preview expired. Move the map or choose the area again.'); return }
     savingRef.current = true; setSaving(true); setError('')
     try {
+      if (!preview) {
+        if (defaultArea && await save(defaultArea)) back.current()
+        else setError('Your saved area could not be applied. Choose an area again.')
+        return
+      }
       const controller = new AbortController(); operation.current = controller
       const receipt = issued.current?.payload === preview.ticket.payload ? issued.current.receipt : await client.confirmMap(mode, preview.ticket, controller.signal)
       if (!alive.current) return
@@ -152,7 +161,7 @@ function SearchAreaSheet({ mode, value, radiusMiles, disabled, save, close }: Pr
       <input type="search" role="combobox" aria-label="Search city or neighborhood" aria-expanded={suggestions.length > 0} aria-controls="location-suggestions" aria-autocomplete="list" aria-activedescendant={activeSuggestion >= 0 ? `location-suggestion-${activeSuggestion}` : undefined}
         placeholder="Search city or neighborhood" maxLength={120} value={query} disabled={!ready || saving} onChange={event => {
           version.current++; operation.current?.abort(); if (moveTimer.current) clearTimeout(moveTimer.current);
-          setQuery(event.target.value); setSuggestions([]); setActiveSuggestion(-1); setSearching(event.target.value.trim().length >= 2); setPreview(null); setLocating(false); setError('');
+          setDefaultArea(null); setQuery(event.target.value); setSuggestions([]); setActiveSuggestion(-1); setSearching(event.target.value.trim().length >= 2); setPreview(null); setLocating(false); setError('');
         }}
         onKeyDown={event => {
           if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); setActiveSuggestion(index => Math.max(0, Math.min(suggestions.length - 1, index + (event.key === 'ArrowDown' ? 1 : -1)))) }
@@ -173,7 +182,7 @@ function SearchAreaSheet({ mode, value, radiusMiles, disabled, save, close }: Pr
       <p className="location-chosen" role="status">{locating ? 'Finding area…' : label || 'Choose an area'}</p>
       <ErrorMessage>{error}</ErrorMessage>
       {!ready && error && <button type="button" className="btn light" onClick={() => { setError(''); setInitial(null); setReady(false); setRetry(count => count + 1) }}>Retry map</button>}
-      <button type="button" className="btn" disabled={!preview || !ready || locating || saving || disabled} onClick={() => void confirm()}>{saving ? 'Saving…' : 'Set search area'}</button>
+      <button type="button" className="btn" disabled={(!preview && !defaultArea) || !ready || locating || saving || disabled} onClick={() => void confirm()}>{saving ? 'Saving…' : 'Set search area'}</button>
     </footer>
   </section>
 }

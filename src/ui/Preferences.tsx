@@ -14,9 +14,25 @@ import { useDatingPreferences } from "../features/matchmaking/useDatingPreferenc
 import { ErrorMessage, Icon, Modal, ResourceState } from "./common";
 import { SharedProfileEditor } from './SharedProfileEditor';
 import { useCurrent } from "./current";
+import { defaultSearchArea } from '../features/matchmaking/default-search-area';
 import { LocationPicker } from './SearchAreaPicker';
 import { datingLiveClient } from '../features/matchmaking/dating-live-client';
 import { useAction } from './hooks';
+
+// A missing or expired default leaves manual map selection available.
+function useDefaultArea(mode: 'friends' | 'dating', enabled: boolean, apply: (area: FriendsPreferences['searchArea']) => void) {
+  const actor = useCurrent().session.user.id
+  const handler = useRef(apply)
+  useEffect(() => { handler.current = apply }, [apply])
+  useEffect(() => {
+    if (!enabled) return
+    const controller = new AbortController()
+    void defaultSearchArea(mode, controller.signal).then(area => {
+      if (!controller.signal.aborted && area) handler.current(area)
+    })
+    return () => controller.abort()
+  }, [mode, enabled, actor])
+}
 
 type Bounds = Pick<FriendsPreferences, "ageMin" | "ageMax" | "radiusMiles">;
 export function BoundsFields({
@@ -198,6 +214,9 @@ function FriendsForm({
     [validation, setValidation] = useState(""),
     [finishing, setFinishing] = useState(false);
   const latest = useRef(initial), confirmed = useRef(initial), locked = useRef(false);
+  useDefaultArea('friends', !value.searchArea.resolvedLocationRef && !disabled, searchArea => {
+    if (!locked.current && !latest.current.searchArea.resolvedLocationRef) change({ ...latest.current, searchArea })
+  })
   const finishingRef = useRef(false), alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   async function commit(next = latest.current) {
@@ -390,6 +409,9 @@ function DatingSearchForm({ initialProfile, initialSearch, disabled, saving, sav
     try { if (await save(next.profile, next.search)) { confirmed.current = next; return true; } return false; }
     finally { locked.current = false; }
   }
+  useDefaultArea('dating', !disabled && !search.searchArea.resolvedLocationRef, searchArea => {
+    if (!locked.current && !latest.current.search.searchArea.resolvedLocationRef) changeSearch({ ...latest.current.search, searchArea })
+  })
   function changeSearch(next: DatingSearch, apply = false) { latest.current = { ...latest.current, search: next }; setSearch(next); if (apply) void commit(); }
   return <form className="dating-search-form" onSubmit={event => { event.preventDefault(); void commit().then(ok => { if (ok) done(); }); }}>
     <fieldset disabled={disabled}>
@@ -433,6 +455,9 @@ function DatingForm({
   const [profile, setProfile] = useState(initialProfile),
     [search, setSearch] = useState(initialSearch),
     [validation, setValidation] = useState('');
+  useDefaultArea('dating', view !== 'profile' && !disabled && !search.searchArea.resolvedLocationRef, searchArea => {
+    setSearch(previous => previous.searchArea.resolvedLocationRef ? previous : { ...previous, searchArea })
+  })
   const establishedIdentityChanged =
     !!(initialProfile.gender || initialProfile.sexuality) &&
     (profile.gender !== initialProfile.gender ||

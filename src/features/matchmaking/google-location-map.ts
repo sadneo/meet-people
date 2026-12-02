@@ -39,7 +39,7 @@ export async function mountSearchMap(element: HTMLElement, options: { center: Ma
   // The SDK may finish after Back removed the sheet, including StrictMode cleanup.
   if (options.signal?.aborted) throw new DOMException('Map closed', 'AbortError')
   const point = (center: MapCenter) => ({ lat: center.latitude, lng: center.longitude })
-  const map = new maps.Map(element, { center: point(options.center), zoom: options.zoom ?? 11, keyboardShortcuts: true, clickableIcons: false,
+  const map = new maps.Map(element, { center: point(options.center), zoom: options.zoom ?? 11, gestureHandling: 'greedy', keyboardShortcuts: true, clickableIcons: false,
     mapTypeControl: false, streetViewControl: false, fullscreenControl: false,
     styles: [{ featureType: 'poi', stylers: [{ visibility: 'off' }] }, { featureType: 'transit', stylers: [{ visibility: 'off' }] }] })
   if (authorizationError) throw authorizationError
