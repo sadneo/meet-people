@@ -51,16 +51,21 @@ export function Events({ publicView = false }: { publicView?: boolean }) {
   const creativeCategory = availableCategories.includes('Arts') && !availableCategories.includes('Creative') ? 'Arts' : 'Creative';
   const categories = [...new Set(['Music', 'Food', 'Outdoors', creativeCategory, 'Social', 'Workshops', ...availableCategories, ...(category ? [category] : [])])];
   const categoryLabel = (value: string) => value === 'Arts' ? 'Creative' : value;
-  function browse(value: string, nextPage: number) {
-    const next = new URLSearchParams(searchParams);
-    if (value) next.set("category", value);
-    else next.delete("category");
+  function browse(nextPage: number, nextCategory?: string) {
+    // A quick Next tap can precede React's render of the newly selected filter.
+    // Keep the category in the browser URL when only changing pages.
+    const next = new URLSearchParams(window.location.search);
+    const previous = next.toString();
+    if (nextCategory !== undefined) {
+      if (nextCategory) next.set("category", nextCategory);
+      else next.delete("category");
+    }
     if (nextPage > 1) next.set("page", String(nextPage));
     else next.delete("page");
-    if (next.toString() !== searchParams.toString()) setSearchParams(next);
+    if (next.toString() !== previous) setSearchParams(next);
   }
   function selectCategory(value: string) {
-    browse(value, 1);
+    browse(1, value);
     setFiltersOpen(false);
   }
   const content = (
@@ -132,7 +137,7 @@ export function Events({ publicView = false }: { publicView?: boolean }) {
           <ActionButton
             secondary
             disabled={page <= 1 || resource.loading}
-            onClick={() => browse(category, page - 1)}
+            onClick={() => browse(page - 1)}
           >
             Previous
           </ActionButton>
@@ -140,7 +145,7 @@ export function Events({ publicView = false }: { publicView?: boolean }) {
           <ActionButton
             secondary
             disabled={page >= 100 || !resource.value.hasMore || resource.loading}
-            onClick={() => browse(category, page + 1)}
+            onClick={() => browse(page + 1)}
           >
             Next
           </ActionButton>
