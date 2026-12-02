@@ -42,12 +42,15 @@ test('Undo restores only the most recent skipped profile and never sends a reque
 })
 
 test('Dating uses a plum tab, filled heart and real relationship details', async ({ page }) => {
-  await wiringFixture(page)
+  const fixture = await wiringFixture(page)
   await page.goto('/matchmaking?mode=friends')
   const dating = page.getByRole('button', { name: 'Dating', exact: true })
+  await expect(page.getByRole('heading', { name: 'Taylor, 23' })).toBeVisible()
+  expect(fixture.calls.some(call => call.path === '/api/matchmaking/dating/recommendations')).toBe(false)
   await dating.click()
   await expect(dating).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: 'Start Dating discovery' }).click()
+  await expect(page.getByText('Dating · Looking for women', { exact: true })).toBeVisible()
   const profile = page.locator('.dating-profile:visible')
   await expect(profile.getByRole('heading', { name: 'Taylor, 23' })).toBeVisible()
   await expect(profile.getByRole('button', { name: 'Send Dating request' }).locator('svg')).toHaveCSS('fill', 'rgb(255, 255, 255)')
