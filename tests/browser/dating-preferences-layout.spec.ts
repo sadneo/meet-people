@@ -40,6 +40,22 @@ for (const width of [320, 626]) test(`Dating preferences use the focused search 
   await expect(page).toHaveURL(/matchmaking/);
 });
 
+for (const width of [320, 390]) test(`Dating editor actions follow the fields at ${width}px`, async ({ page }, testInfo) => {
+  await wiringFixture(page);
+  await page.setViewportSize({ width, height: 700 });
+  await page.goto('/profile?section=dating');
+  const save = page.getByRole('button', { name: 'Save changes', exact: true });
+  await save.scrollIntoViewIfNeeded();
+  const form = page.locator('form').filter({ has: save });
+  const fields = await form.locator(':scope > fieldset').boundingBox();
+  const cancel = await form.getByRole('button', { name: 'Cancel', exact: true }).boundingBox();
+  const submit = await save.boundingBox();
+  expect(submit!.y).toBeGreaterThanOrEqual(fields!.y + fields!.height - 1);
+  expect(cancel!.y).toEqual(submit!.y);
+  await page.screenshot({ path: testInfo.outputPath('dating-editor-actions.png') });
+  expect(Math.abs(cancel!.width - submit!.width)).toBeLessThan(1);
+});
+
 test('Dating preferences require read-only recovery after a conflicting auto-save', async ({ page }) => {
   const fixture = await wiringFixture(page);
   let writes = 0;

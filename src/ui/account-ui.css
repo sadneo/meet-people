@@ -465,6 +465,12 @@
 .profile-edit-photo .account-edit-text {
   padding: 10px;
 }
+.dating-profile-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
 .profile-save-bar {
   position: sticky;
   bottom: 14px;
